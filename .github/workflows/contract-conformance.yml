@@ -32,6 +32,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Setup NuGet
+        uses: nuget/setup-nuget@v2
+
       - name: Verify generated wire contract
         run: python csharp/generate-sdk-wire.py --check
 
@@ -42,4 +45,5 @@ jobs:
             -IncludeVL `
             -SkipGeneration `
             -SkipGitDiff `
-            -VerifySdkPackage
+            -VerifySdkPackage `
+            -VerifyVLPackage
