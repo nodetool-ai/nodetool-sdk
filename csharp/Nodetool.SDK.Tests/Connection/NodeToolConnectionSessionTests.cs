@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text;
 using Nodetool.SDK.Connection;
+using Nodetool.SDK.Execution;
+using Nodetool.SDK.Models;
+using Nodetool.SDK.Workflows;
 
 namespace Nodetool.SDK.Tests.Connection;
 
@@ -138,6 +141,48 @@ public sealed class NodeToolConnectionSessionTests
         Assert.Same(profile, session.Profile);
         Assert.Equal("disconnected", session.Status);
         Assert.Null(session.CurrentClient);
+    }
+
+    [Fact]
+    public async Task CreateServicesAsync_CoordinatesHttpServicesWithoutWebSocket()
+    {
+        var handler = new RecordingHandler();
+        using var httpClient = new HttpClient(handler);
+        await using var session = new NodeToolConnectionSession(
+            Profile("https://example.test/nodetool", "secret"),
+            httpClient);
+
+        using var services = await session.CreateServicesAsync();
+
+        Assert.NotNull(services.Api);
+        Assert.IsType<WorkflowCatalog>(services.Workflows);
+        Assert.IsType<ModelCatalog>(services.Models);
+        Assert.IsType<ModelDownloadService>(services.ModelDownloads);
+        Assert.NotSame(services.PersistentAssets, services.TemporaryAssets);
+        Assert.NotNull(services.CreateAssetMaterializer());
+        Assert.False(session.IsConnected);
+        Assert.Empty(handler.RequestUris);
+    }
+
+    [Fact]
+    public async Task ExecuteWorkflowAsync_RejectsUnnegotiatedOptionsBeforeWebSocket()
+    {
+        var handler = new RecordingHandler();
+        using var httpClient = new HttpClient(handler);
+        await using var session = new NodeToolConnectionSession(
+            Profile("http://localhost:7777"),
+            httpClient);
+
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            session.ExecuteWorkflowAsync(
+                "workflow-1",
+                executionOptions: new WorkflowExecutionOptions(
+                    WorkflowPersistence.Session,
+                    WorkflowEventDetail.Outputs,
+                    WorkflowAssetPersistence.Temporary)));
+
+        Assert.False(session.IsConnected);
+        Assert.Single(handler.RequestUris);
     }
 
     [Fact]

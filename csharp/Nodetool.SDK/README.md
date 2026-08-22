@@ -16,10 +16,11 @@ and pass its assembly to `NodeToolTypeRegistry.RegisterAllTypes(...)`.
 
 ## Recommended connection entry point
 
-Use one `NodeToolConnectionManager` per host connection scope. It derives the
+Use one `NodeToolConnectionSession` per host connection scope. It derives the
 matching HTTP and WebSocket endpoints, owns both clients, applies bearer
-authentication to HTTP requests and the WebSocket upgrade, and implements
-`INodeToolExecutionConnection` for `WorkflowExecutionRuntime`:
+authentication, and remains usable when connection settings change. Its
+service facade groups discovery, capabilities, preflight, models, downloads,
+and asset transfer without hiding the low-level clients:
 
 ```csharp
 using Nodetool.SDK.Connection;
@@ -31,12 +32,15 @@ var profile = new NodeToolConnectionProfile
         Environment.GetEnvironmentVariable("NODETOOL_TOKEN"))
 };
 
-await using var connection = new NodeToolConnectionManager(profile);
-var api = await connection.GetApiClientAsync();
-var execution = await connection.GetConnectedClientAsync();
+await using var connection = new NodeToolConnectionSession(profile);
+using var services = await connection.CreateServicesAsync();
 
-var capabilities = await api.GetSdkCapabilitiesAsync();
-var workflows = await execution.GetWorkflowSummariesAsync();
+var capabilities = await connection.GetSdkCapabilitiesAsync();
+var workflows = await services.Workflows.RefreshAsync();
+var models = await services.Models.RefreshAsync();
+var run = await connection.ExecuteWorkflowAsync(
+    workflows.Workflows[0].Id,
+    new Dictionary<string, object> { ["prompt"] = "hello" });
 ```
 
 Hosts with expiring credentials can implement `INodeToolTokenProvider`; it is
@@ -53,12 +57,12 @@ cancellation are never retried. Direct `NodetoolClient` and
 `NodeToolExecutionClient` construction keep single-attempt behavior unless a
 `NodeToolReadRetryPolicy` is supplied.
 
-Hosts whose connection settings can change at runtime can own a
-`NodeToolConnectionSession`. It replaces and disposes the underlying manager
-when its immutable profile changes, rejects stale in-flight connections,
-projects connection status/errors, and supports reconnect or reset without
-host-specific lifecycle code. The VL adapter uses this portable session;
-future C# hosts can use the same boundary.
+`NodeToolSessionServices` is disposable because its workflow and model
+catalogs own cache locks. HTTP discovery and preflight work without opening a
+WebSocket; execution connects lazily. `GetApiClientAsync()` and
+`GetConnectedClientAsync()` remain available for advanced callers and host
+adapters. `NodeToolConnectionManager` remains public for immutable low-level
+connection scopes.
 
 ## Model catalog and downloads
 
@@ -566,6 +570,20 @@ From `csharp/`:
 `-VerifySdkPackage` verifies that the portable package neither depends on nor
 contains `Nodetool.Types`. Use `-NoRestore` only after restoring the projects;
 any failed build, test, or pack command terminates verification.
+
+The SDK pins NodeTool's language-neutral contract under
+`contracts/sdk-v1/`; normal builds and tests use it offline. Updating the pin
+is always explicit and verifies every digest before changing generated code:
+
+```powershell
+.\update-sdk-contract.ps1 `
+  -BundleDirectory C:\path\to\sdk-contract-bundle `
+  -MinimumServerVersion 0.7.0-rc.32
+```
+
+The command prints an operation-level semantic diff, regenerates the internal
+wire inventory, and runs the conformance suite. The generated layer is
+internal; public DTOs, low-level clients, and interfaces remain handwritten.
 
 ## VL/vvvv
 

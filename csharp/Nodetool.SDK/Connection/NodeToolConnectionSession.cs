@@ -1,16 +1,20 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nodetool.SDK.Api;
 using Nodetool.SDK.Api.Models;
 using Nodetool.SDK.Diagnostics;
 using Nodetool.SDK.Execution;
+using Nodetool.SDK.Models;
+using Nodetool.SDK.Workflows;
 
 namespace Nodetool.SDK.Connection;
 
 /// <summary>
-/// Owns the replaceable connection manager for one host connection slot.
-/// Host adapters can change profiles without implementing client disposal,
-/// stale-connect rejection, or connection status projection themselves.
+/// Primary SDK entry point for one replaceable NodeTool connection. It
+/// coordinates HTTP services and WebSocket execution while preserving access
+/// to the low-level clients.
 /// </summary>
 public sealed class NodeToolConnectionSession :
     INodeToolExecutionConnection,
@@ -185,6 +189,79 @@ public sealed class NodeToolConnectionSession :
         return capabilities;
     }
 
+    /// <summary>
+    /// Creates one disposable set of discovery, model, preflight, and asset
+    /// services for the current profile. HTTP discovery remains usable before
+    /// a WebSocket execution connection is established.
+    /// </summary>
+    public async Task<NodeToolSessionServices> CreateServicesAsync(
+        string modelScope = SdkModelScopes.Local,
+        CancellationToken cancellationToken = default)
+    {
+        var api = await GetApiClientAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var profile = Profile;
+        var cacheScope = CreateCacheScope(
+            profile.ResolveApiBaseUrl(),
+            profile.UserId,
+            AuthToken);
+        var workflowCatalog = new WorkflowCatalog(
+            api,
+            cacheScope,
+            logger: _loggerFactory.CreateLogger<WorkflowCatalog>());
+        var modelCatalog = new ModelCatalog(
+            api,
+            cacheScope,
+            modelScope,
+            logger: _loggerFactory.CreateLogger<ModelCatalog>());
+        var modelDownloads = new ModelDownloadService(
+            api,
+            modelScope,
+            modelCatalog);
+        return new NodeToolSessionServices(
+            api,
+            workflowCatalog,
+            modelCatalog,
+            modelDownloads,
+            profile.ResolveApiBaseUrl(),
+            AuthToken,
+            _httpClient);
+    }
+
+    /// <summary>
+    /// Connects when necessary and starts a workflow through the current
+    /// execution client.
+    /// </summary>
+    public async Task<IExecutionSession> ExecuteWorkflowAsync(
+        string workflowId,
+        Dictionary<string, object>? inputs = null,
+        WorkflowExecutionOptions? executionOptions = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (executionOptions is not null)
+        {
+            if (WorkflowExecutionOptionNegotiator.IsDefault(executionOptions))
+            {
+                executionOptions = null;
+            }
+            else
+            {
+                var capabilities = await GetSdkCapabilitiesAsync(
+                    cancellationToken).ConfigureAwait(false);
+                WorkflowExecutionOptionNegotiator.EnsureSupported(
+                    capabilities,
+                    executionOptions);
+            }
+        }
+        var client = await GetConnectedClientAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return await client.ExecuteWorkflowAsync(
+            workflowId,
+            inputs,
+            executionOptions,
+            cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<INodeToolExecutionClient> GetConnectedClientAsync(
         CancellationToken cancellationToken = default)
     {
@@ -346,6 +423,17 @@ public sealed class NodeToolConnectionSession :
     {
         _ = profile.ResolveApiBaseUrl();
         _ = profile.ResolveWorkerWebSocketUrl();
+    }
+
+    private static string CreateCacheScope(
+        Uri apiBaseUrl,
+        string? userId,
+        string? authToken)
+    {
+        var identity = $"{apiBaseUrl.AbsoluteUri}|{userId}|{authToken}";
+        var digest = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
+        return $"{apiBaseUrl.AbsoluteUri}|{digest[..16]}";
     }
 
     private void Unsubscribe(INodeToolExecutionClient? client)

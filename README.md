@@ -30,14 +30,17 @@ See VL SDK: **[vvvv/README.md](vvvv/README.md)**
 ```csharp
 using Nodetool.SDK.Connection;
 
-await using var connection = new NodeToolConnectionManager(new NodeToolConnectionProfile
+await using var connection = new NodeToolConnectionSession(new NodeToolConnectionProfile
 {
     ServerUrl = new Uri("http://127.0.0.1:7777"),
     TokenProvider = new StaticNodeToolTokenProvider("local")
 });
 
-var execution = await connection.GetConnectedClientAsync();
-var workflows = await execution.GetWorkflowSummariesAsync();
+using var services = await connection.CreateServicesAsync();
+var workflows = await services.Workflows.RefreshAsync();
+var execution = await connection.ExecuteWorkflowAsync(
+    workflows.Workflows[0].Id,
+    new Dictionary<string, object> { ["prompt"] = "hello" });
 ```
 
 Full API and usage: [`csharp/Nodetool.SDK/README.md`](csharp/Nodetool.SDK/README.md)
