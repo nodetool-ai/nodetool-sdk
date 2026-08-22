@@ -33,6 +33,22 @@ function Invoke-DotNet {
     }
 }
 
+function Test-SdkWireGeneration {
+    $generator = Join-Path $csharpDir "generate-sdk-wire.py"
+    if (Get-Command py -ErrorAction SilentlyContinue) {
+        & py -3 $generator --check
+    } elseif (Get-Command python3 -ErrorAction SilentlyContinue) {
+        & python3 $generator --check
+    } elseif (Get-Command python -ErrorAction SilentlyContinue) {
+        & python $generator --check
+    } else {
+        throw "Python 3 is required to verify the generated SDK wire contract."
+    }
+    if ($LASTEXITCODE -ne 0) {
+        throw "Generated SDK wire contract is stale. Run csharp/update-sdk-contract.ps1."
+    }
+}
+
 if ($IncludeVLTests -and -not $IncludeVL) {
     throw "-IncludeVLTests requires -IncludeVL so the current VL assemblies are built first."
 }
@@ -48,6 +64,10 @@ if (-not (Test-Path $resolvedOutputDir)) {
 Write-Host "=== NodeTool C# regen + verify ===" -ForegroundColor Cyan
 Write-Host "Repo root: $root" -ForegroundColor Gray
 Write-Host "Build output: $resolvedOutputDir" -ForegroundColor Gray
+
+Write-Host ""
+Write-Host ">>> Verifying pinned SDK wire generation..." -ForegroundColor Cyan
+Test-SdkWireGeneration
 
 if (-not (Test-Path $typesDir)) { throw "Missing: $typesDir" }
 if (-not (Test-Path $sdkDir)) { throw "Missing: $sdkDir" }

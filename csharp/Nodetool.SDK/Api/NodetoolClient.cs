@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Net.Http.Headers;
 using Microsoft.Extensions.Logging;
 using Nodetool.SDK.Api.Models;
+using Nodetool.SDK.Api.Wire;
 using Nodetool.SDK.Connection;
 using Nodetool.SDK.Configuration;
 using Nodetool.SDK.Diagnostics;
@@ -109,6 +110,7 @@ public class NodetoolClient : INodetoolClient
         CancellationToken cancellationToken = default)
     {
         var result = await GetSdkResponseAsync<SdkCapabilitiesResponse>(
+            SdkV1WireContract.GetCapabilitiesId,
             NodetoolConstants.Endpoints.SdkCapabilitiesV1,
             cancellationToken);
         if (!string.Equals(result.ProtocolVersion, "1", StringComparison.Ordinal))
@@ -177,6 +179,7 @@ public class NodetoolClient : INodetoolClient
                 NodetoolConstants.ContentTypes.Json)
         };
         var result = await SendSdkResponseAsync<SdkPreflightResponse>(
+            SdkV1WireContract.PreflightWorkflowId,
             message,
             cancellationToken);
         if (result.Version != 1 ||
@@ -211,6 +214,7 @@ public class NodetoolClient : INodetoolClient
         var endpoint =
             $"{NodetoolConstants.Endpoints.SdkModelsV1}?{string.Join("&", parameters)}";
         var response = await GetSdkResponseAsync<SdkModelCatalogResponse>(
+            SdkV1WireContract.ListModelsId,
             endpoint,
             cancellationToken).ConfigureAwait(false);
         if (!string.Equals(response.Version, "1", StringComparison.Ordinal) ||
@@ -231,6 +235,7 @@ public class NodetoolClient : INodetoolClient
             NodetoolConstants.Endpoints.SdkModelDownloadsV1,
             request);
         var response = await SendSdkResponseAsync<SdkModelDownloadStateResponse>(
+            SdkV1WireContract.StartModelDownloadId,
             message,
             cancellationToken,
             allowRetry: false).ConfigureAwait(false);
@@ -248,6 +253,7 @@ public class NodetoolClient : INodetoolClient
         AddQueryParameter(parameters, "scope", query.Scope);
         AddQueryParameter(parameters, "operation_id", query.OperationId);
         var response = await GetSdkResponseAsync<SdkModelDownloadSnapshotResponse>(
+            SdkV1WireContract.ListModelDownloadsId,
             $"{NodetoolConstants.Endpoints.SdkModelDownloadsV1}?{string.Join("&", parameters)}",
             cancellationToken).ConfigureAwait(false);
         if (!string.Equals(response.Version, "1", StringComparison.Ordinal))
@@ -267,6 +273,7 @@ public class NodetoolClient : INodetoolClient
             NodetoolConstants.Endpoints.SdkModelDownloadCancelV1,
             new SdkModelDownloadCancelRequest(operationId));
         var response = await SendSdkResponseAsync<SdkModelDownloadStateResponse>(
+            SdkV1WireContract.CancelModelDownloadId,
             message,
             cancellationToken,
             allowRetry: false).ConfigureAwait(false);
@@ -364,6 +371,7 @@ public class NodetoolClient : INodetoolClient
         var endpoint =
             $"{NodetoolConstants.Endpoints.NodeTypeInventoryV1}?cursor={cursor}&limit={limit}";
         var result = await GetSdkResponseAsync<NodeTypeInventoryResponse>(
+            SdkV1WireContract.GetNodeTypeInventoryId,
             endpoint,
             cancellationToken);
         if (result.Version != 1 || !result.RegistryReady)
@@ -430,7 +438,10 @@ public class NodetoolClient : INodetoolClient
             if (cursor != null)
                 endpoint += $"&cursor={Uri.EscapeDataString(cursor)}";
 
-            var page = await GetSdkResponseAsync<WorkflowSummaryListResponse>(endpoint, cancellationToken);
+            var page = await GetSdkResponseAsync<WorkflowSummaryListResponse>(
+                SdkV1WireContract.ListWorkflowSummariesId,
+                endpoint,
+                cancellationToken);
             workflows.AddRange(page.Workflows);
 
             cursor = string.IsNullOrWhiteSpace(page.Next) ? null : page.Next;
@@ -452,7 +463,10 @@ public class NodetoolClient : INodetoolClient
         var endpoint = string.Format(
             NodetoolConstants.Endpoints.WorkflowInterfaceV1,
             Uri.EscapeDataString(workflowId));
-        var result = await GetSdkResponseAsync<WorkflowInterfaceResponse>(endpoint, cancellationToken);
+        var result = await GetSdkResponseAsync<WorkflowInterfaceResponse>(
+            SdkV1WireContract.GetWorkflowInterfaceId,
+            endpoint,
+            cancellationToken);
         if (result.Version != 1 || !string.Equals(result.Source, "server", StringComparison.Ordinal))
             throw new InvalidDataException(
                 $"Workflow {workflowId} returned an unsupported workflow-interface contract.");
@@ -488,6 +502,7 @@ public class NodetoolClient : INodetoolClient
                 NodetoolConstants.ContentTypes.Json)
         };
         var result = await SendSdkResponseAsync<WorkflowInterfacesResponse>(
+            SdkV1WireContract.GetWorkflowInterfacesId,
             request,
             cancellationToken);
         var requestedIds = workflowIds.ToHashSet(StringComparer.Ordinal);
@@ -505,14 +520,19 @@ public class NodetoolClient : INodetoolClient
     }
 
     private async Task<T> GetSdkResponseAsync<T>(
+        string operationId,
         string endpoint,
         CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
-        return await SendSdkResponseAsync<T>(request, cancellationToken);
+        return await SendSdkResponseAsync<T>(
+            operationId,
+            request,
+            cancellationToken);
     }
 
     private async Task<T> SendSdkResponseAsync<T>(
+        string operationId,
         HttpRequestMessage request,
         CancellationToken cancellationToken,
         bool allowRetry = true)
@@ -593,9 +613,7 @@ public class NodetoolClient : INodetoolClient
                 $"NodeTool SDK request failed ({response.StatusCode}).");
         }
 
-        return JsonSerializer.Deserialize<T>(json, _jsonOptions)
-            ?? throw new InvalidDataException(
-                $"The SDK response from '{request.RequestUri}' was empty or malformed.");
+        return SdkV1WireMappings.DeserializeResponse<T>(operationId, json);
         }
     }
 
@@ -814,11 +832,9 @@ public class NodetoolClient : INodetoolClient
         response.EnsureSuccessStatusCode();
 
         var json = await response.Content.ReadAsStringAsync(cancellationToken);
-        var asset = JsonSerializer.Deserialize<TemporaryAssetUploadResponse>(
-            json,
-            _jsonOptions);
-        return asset ?? throw new InvalidOperationException(
-            "Failed to deserialize temporary asset upload.");
+        return SdkV1WireMappings.DeserializeResponse<TemporaryAssetUploadResponse>(
+            SdkV1WireContract.UploadTemporaryAssetId,
+            json);
     }
 
     private static void ConfigureMultipartDisposition(
