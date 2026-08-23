@@ -8,6 +8,8 @@ namespace Nodetool.SDK.VL.Services;
 
 internal static class VlModelCatalogService
 {
+    private static readonly TimeSpan BackgroundRefreshTimeout =
+        TimeSpan.FromSeconds(5);
     private static readonly SemaphoreSlim RefreshLock = new(1, 1);
     private static ModelCatalog? _catalog;
     private static string? _cacheScope;
@@ -67,6 +69,39 @@ internal static class VlModelCatalogService
             {
                 RefreshLock.Release();
             }
+        }
+    }
+
+    /// <summary>
+    /// Refreshes model-backed dynamic enums without delaying node or workflow
+    /// discovery. The model catalog is optional for publishing those factories.
+    /// </summary>
+    public static void RefreshInBackground(
+        bool force,
+        CancellationToken cancellationToken)
+        => _ = RefreshInBackgroundAsync(force, cancellationToken);
+
+    private static async Task RefreshInBackgroundAsync(
+        bool force,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken);
+            timeout.CancelAfter(BackgroundRefreshTimeout);
+            await RefreshAsync(force, timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!cancellationToken.IsCancellationRequested)
+                VlLog.Debug(
+                    "model catalog refresh timed out; retaining current pin mapping");
+        }
+        catch (Exception ex)
+        {
+            VlLog.Debug(
+                $"model catalog refresh skipped: {VlLog.SafeError(ex)}");
         }
     }
 

@@ -592,13 +592,9 @@ namespace Nodetool.SDK.VL.Factories
                 var apiClient = await NodeToolClientProvider
                     .GetApiClientAsync(timeout.Token)
                     .ConfigureAwait(false);
-                using var modelTimeout =
-                    CancellationTokenSource.CreateLinkedTokenSource(
-                        cancellationToken);
-                modelTimeout.CancelAfter(TimeSpan.FromSeconds(5));
-                var modelCatalogTask = VlModelCatalogService.RefreshAsync(
+                VlModelCatalogService.RefreshInBackground(
                     forceRefresh,
-                    modelTimeout.Token);
+                    cancellationToken);
                 try
                 {
                     metadataService.Configure(
@@ -642,18 +638,6 @@ namespace Nodetool.SDK.VL.Factories
                             timeout.Token,
                             forceRefresh)
                         .ConfigureAwait(false);
-                }
-                // Best-effort: never fail workflow discovery over the model
-                // catalog — it can be slow (server-side provider enumeration)
-                // and workflows fetched above are already good.
-                try
-                {
-                    await modelCatalogTask.ConfigureAwait(false);
-                }
-                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-                {
-                    VlLog.Debug(
-                        $"WorkflowNodeFactory: model catalog refresh skipped: {VlLog.SafeError(ex)}");
                 }
                 return new WorkflowFetchResult(
                     workflows?.ToImmutableList() ??
