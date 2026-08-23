@@ -104,7 +104,6 @@ Connection recovery:
 Workflow discovery transport:
 
 - HTTP remains the default bootstrap transport, so loading the package does not require an open execution socket.
-- Enable `UseWebSocketDiscovery` on the Connect node to switch workflow summaries and interface batches to correlated MessagePack RPC after the shared socket connects.
 - `LoadNodes` and `LoadWorkflows` default to enabled. Disable either catalog to
   keep its generated entries out of the vvvv node browser; the Connect and
   diagnostic nodes remain available.

@@ -38,9 +38,12 @@ internal static class AssetFileMaterializer
     internal static AssetMaterializer CreateMaterializer(
         string? cacheDirectory = null)
         => new(
-            resolveAsset: NodeToolClientProvider.IsConnected
-                ? NodeToolClientProvider.GetClient().GetAssetAsync
-                : null,
+            resolveAsset: async (assetId, cancellationToken) =>
+                await (await NodeToolClientProvider
+                        .GetApiClientAsync(cancellationToken)
+                        .ConfigureAwait(false))
+                    .GetAssetAsync(assetId, cancellationToken)
+                    .ConfigureAwait(false),
             apiBaseUrl: NodeToolClientProvider.CurrentApiBaseUrl,
             authToken: NodeToolClientProvider.CurrentAuthToken,
             cacheDirectory: cacheDirectory);

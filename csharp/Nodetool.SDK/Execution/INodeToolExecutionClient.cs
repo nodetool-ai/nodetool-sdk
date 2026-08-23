@@ -1,5 +1,3 @@
-using Nodetool.SDK.Api.Models;
-
 namespace Nodetool.SDK.Execution;
 
 /// <summary>
@@ -8,8 +6,7 @@ namespace Nodetool.SDK.Execution;
 /// </summary>
 public interface INodeToolExecutionClient :
     IDisposable,
-    IAsyncDisposable,
-    Workflows.IWorkflowDiscoveryClient
+    IAsyncDisposable
 {
     /// <summary>
     /// Whether the client is connected to the NodeTool server.
@@ -65,77 +62,6 @@ public interface INodeToolExecutionClient :
         WorkflowExecutionOptions? executionOptions,
         CancellationToken cancellationToken = default)
         => ExecuteWorkflowAsync(workflowId, inputs, cancellationToken);
-
-    /// <summary>
-    /// Execute a workflow by name (WebSocket discovery + execution).
-    /// </summary>
-    /// <param name="workflowName">Workflow name (case-insensitive).</param>
-    /// <param name="inputs">Input parameters keyed by input name.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>Execution session for tracking progress and results.</returns>
-    Task<IExecutionSession> ExecuteWorkflowByNameAsync(
-        string workflowName,
-        Dictionary<string, object>? inputs = null,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Execute a workflow by name with a single input value (common case).
-    /// </summary>
-    Task<IExecutionSession> ExecuteWorkflowByNameAsync(
-        string workflowName,
-        string inputName,
-        object? inputValue,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Execute a workflow by name with tuple inputs (convenient for small input sets).
-    /// </summary>
-    Task<IExecutionSession> ExecuteWorkflowByNameAsync(
-        string workflowName,
-        CancellationToken cancellationToken = default,
-        params (string Name, object? Value)[] inputs);
-
-    /// <summary>
-    /// Fetch all available node types from the server via WebSocket (<c>list_nodes</c>).
-    /// </summary>
-    Task<List<NodeMetadataResponse>> GetNodeTypesAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Fetch one bounded recursive node type inventory page.
-    /// </summary>
-    Task<NodeTypeInventoryResponse> GetNodeTypeInventoryAsync(
-        int cursor = 0,
-        int limit = 100,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Fetch a single node type by its type identifier (<c>get_node</c>).
-    /// </summary>
-    Task<NodeMetadataResponse?> GetNodeAsync(string nodeType, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Fetch all workflows from the server via WebSocket (<c>list_workflows</c>).
-    /// </summary>
-    Task<List<WorkflowResponse>> GetWorkflowsAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Fetch a single workflow by ID from the server via WebSocket (<c>get_workflow</c>).
-    /// </summary>
-    Task<WorkflowResponse?> GetWorkflowAsync(string workflowId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Fetch assets from the server via WebSocket (<c>list_assets</c>).
-    /// </summary>
-    Task<List<AssetResponse>> GetAssetsAsync(
-        string? contentType = null,
-        string? parentId = null,
-        int pageSize = 10000,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Fetch a single asset by ID from the server via WebSocket (<c>get_asset</c>).
-    /// </summary>
-    Task<AssetResponse?> GetAssetAsync(string assetId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Execute a workflow with a graph definition.

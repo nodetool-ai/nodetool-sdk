@@ -231,72 +231,6 @@ public sealed class NodeToolExecutionClientTransportTests
             session.ErrorMessage);
     }
 
-    [Fact]
-    public async Task ReadRpc_RetriesWithStableRequestIdentity()
-    {
-        var transport = new FakeTransport
-        {
-            RequestFailuresRemaining = 2,
-            RequestResponse = new Dictionary<string, object?>
-            {
-                ["result"] = new Dictionary<string, object?>
-                {
-                    ["nodes"] = Array.Empty<object>()
-                }
-            }
-        };
-        await using var client = new NodeToolExecutionClient(
-            new NodeToolClientOptions
-            {
-                WorkerWebSocketUrl =
-                    new Uri("ws://localhost:7777/ws"),
-                AutoReconnect = false,
-                ReadRetryPolicy = new NodeToolReadRetryPolicy
-                {
-                    MaximumAttempts = 3,
-                    InitialDelay = TimeSpan.Zero,
-                    MaximumDelay = TimeSpan.Zero
-                }
-            },
-            webSocketTransport: transport);
-        await client.ConnectAsync();
-
-        var nodes = await client.GetNodeTypesAsync();
-
-        Assert.Empty(nodes);
-        Assert.Equal(3, transport.ReadRequests.Count);
-        Assert.Single(
-            transport.ReadRequests
-                .Select(request => request.RequestId)
-                .Distinct(StringComparer.Ordinal));
-        Assert.All(
-            transport.ReadRequests,
-            request => Assert.Equal("list_nodes", request.Command));
-    }
-
-    [Fact]
-    public async Task DirectClient_DefaultReadPolicyDoesNotRetry()
-    {
-        var transport = new FakeTransport
-        {
-            RequestFailuresRemaining = 1
-        };
-        await using var client = new NodeToolExecutionClient(
-            new NodeToolClientOptions
-            {
-                WorkerWebSocketUrl =
-                    new Uri("ws://localhost:7777/ws"),
-                AutoReconnect = false
-            },
-            webSocketTransport: transport);
-        await client.ConnectAsync();
-
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () => client.GetNodeTypesAsync());
-
-        Assert.Single(transport.ReadRequests);
-    }
-
     private sealed class CountingTokenProvider : INodeToolTokenProvider
     {
         public int Calls { get; private set; }
@@ -318,12 +252,6 @@ public sealed class NodeToolExecutionClientTransportTests
         public List<object> SentMessages { get; } = [];
         public bool ConnectResult { get; init; } = true;
         public bool SendResult { get; set; } = true;
-        public int RequestFailuresRemaining { get; set; }
-        public Dictionary<string, object?>? RequestResponse { get; set; }
-        public List<(
-            string Command,
-            string? RequestId)> ReadRequests { get; } = [];
-
         public event EventHandler<MessageReceivedEventArgs>? MessageReceived;
         public event EventHandler<ConnectionStatusEventArgs>?
             ConnectionStatusChanged;
@@ -369,24 +297,6 @@ public sealed class NodeToolExecutionClientTransportTests
             cancellationToken.ThrowIfCancellationRequested();
             SentMessages.Add(message);
             return Task.FromResult(SendResult);
-        }
-
-        public Task<Dictionary<string, object?>?> SendRequestAsync(
-            string command,
-            Dictionary<string, object?>? data = null,
-            CancellationToken cancellationToken = default,
-            TimeSpan? timeout = null,
-            string? requestId = null)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            ReadRequests.Add((command, requestId));
-            if (RequestFailuresRemaining > 0)
-            {
-                RequestFailuresRemaining--;
-                throw new InvalidOperationException(
-                    "Injected read transport failure.");
-            }
-            return Task.FromResult(RequestResponse);
         }
 
         public void RaiseMessage(object message)

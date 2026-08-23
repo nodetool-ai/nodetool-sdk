@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using Nodetool.SDK.Api;
 using Nodetool.SDK.Configuration;
+using Nodetool.SDK.Connection;
 using Nodetool.SDK.Diagnostics;
 using Nodetool.SDK.Execution;
 using Nodetool.SDK.Models;
@@ -135,6 +136,9 @@ class Program
             NodeToolDiagnosticRedactor.RedactText(ws));
 
         var options = new NodeToolClientOptions { WorkerWebSocketUrl = new Uri(ws) };
+        using var api = new NodetoolClient();
+        api.Configure(
+            NodeToolEndpointResolver.DeriveApiBaseUrl(new Uri(ws)).ToString());
         using var exec = new NodeToolExecutionClient(options, logger: loggerFactory.CreateLogger<NodeToolExecutionClient>());
 
         if (!await exec.ConnectAsync())
@@ -143,23 +147,16 @@ class Program
             return;
         }
 
-        logger.LogInformation("--- list_nodes ---");
-        var nodes = await exec.GetNodeTypesAsync();
+        logger.LogInformation("--- node metadata (HTTP) ---");
+        var nodes = await api.GetNodeTypesAsync();
         logger.LogInformation("Got {Count} node types", nodes.Count);
         foreach (var n in nodes.Take(5))
             logger.LogInformation("  {NodeType}: {Title}", n.NodeType, n.Title);
         if (nodes.Count > 5) logger.LogInformation("  ... and {More} more", nodes.Count - 5);
 
-        if (nodes.Count > 0)
-        {
-            logger.LogInformation("--- get_node ---");
-            var singleNode = await exec.GetNodeAsync(nodes[0].NodeType);
-            logger.LogInformation("  {NodeType}: {Title}", singleNode?.NodeType, singleNode?.Title);
-        }
-
         logger.LogInformation("--- workflow catalog ---");
         using var catalog = new WorkflowCatalog(
-            exec,
+            api,
             ws,
             TimeSpan.Zero,
             logger: loggerFactory.CreateLogger<WorkflowCatalog>());
@@ -180,24 +177,11 @@ class Program
         if (workflowSnapshot.Workflows.Count > 0)
         {
             logger.LogInformation("--- get_workflow ---");
-            var single = await exec.GetWorkflowAsync(workflowSnapshot.Workflows[0].Id);
+            var single = await api.GetWorkflowAsync(workflowSnapshot.Workflows[0].Id);
             logger.LogInformation("  {Name} — inputs: {InputCount}, graph nodes: {NodeCount}",
                 single?.Name,
                 single?.InputSchema?.Properties?.Count ?? 0,
                 single?.Graph?.Nodes.Count ?? 0);
-        }
-
-        logger.LogInformation("--- list_assets ---");
-        var assets = await exec.GetAssetsAsync(pageSize: 10);
-        logger.LogInformation("Got {Count} assets (page_size 10)", assets.Count);
-        foreach (var a in assets)
-            logger.LogInformation("  [{Id}] {Name} ({ContentType})", a.Id, a.Name, a.ContentType);
-
-        if (assets.Count > 0)
-        {
-            logger.LogInformation("--- get_asset ---");
-            var singleAsset = await exec.GetAssetAsync(assets[0].Id);
-            logger.LogInformation("  {Name} ({ContentType})", singleAsset?.Name, singleAsset?.ContentType);
         }
 
         await exec.DisconnectAsync();
@@ -248,6 +232,9 @@ class Program
                     StringComparer.Ordinal)));
 
         using var exec = new NodeToolExecutionClient(options, logger: loggerFactory.CreateLogger<NodeToolExecutionClient>());
+        using var api = new NodetoolClient();
+        api.Configure(
+            NodeToolEndpointResolver.DeriveApiBaseUrl(new Uri(ws)).ToString());
         if (!await exec.ConnectAsync())
         {
             logger.LogError("Failed to connect to worker WS: {Ws}", ws);
@@ -255,7 +242,7 @@ class Program
         }
 
         using var catalog = new WorkflowCatalog(
-            exec,
+            api,
             scope: ws,
             logger: loggerFactory.CreateLogger<WorkflowCatalog>());
         var catalogSnapshot = await catalog.RefreshAsync(force: true);

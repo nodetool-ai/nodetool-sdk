@@ -7,24 +7,6 @@ namespace Nodetool.SDK.VL.UnitTests;
 public class NodeToolClientProviderTests
 {
     [Fact]
-    public void WebSocketDiscoveryFlag_IsIdempotentAndReversible()
-    {
-        try
-        {
-            NodeToolClientProvider.SetUseWebSocketDiscovery(true);
-            NodeToolClientProvider.SetUseWebSocketDiscovery(true);
-
-            Assert.True(NodeToolClientProvider.UseWebSocketDiscovery);
-        }
-        finally
-        {
-            NodeToolClientProvider.SetUseWebSocketDiscovery(false);
-        }
-
-        Assert.False(NodeToolClientProvider.UseWebSocketDiscovery);
-    }
-
-    [Fact]
     public void DiscoveryCatalogSelection_IsIdempotentAndReversible()
     {
         try

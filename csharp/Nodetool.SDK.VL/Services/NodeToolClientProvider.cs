@@ -164,13 +164,6 @@ public static class NodeToolClientProvider
     public static int InlineMediaLimitBytes =>
         Settings.InlineMediaLimitBytes;
 
-    /// <summary>
-    /// Whether workflow discovery should use the shared execution WebSocket when connected.
-    /// HTTP remains the bootstrap transport while the socket is unavailable.
-    /// </summary>
-    public static bool UseWebSocketDiscovery =>
-        Settings.UseWebSocketDiscovery;
-
     public static bool LoadNodes => Settings.LoadNodes;
 
     public static bool ShowAllNodes => Settings.ShowAllNodes;
@@ -184,13 +177,6 @@ public static class NodeToolClientProvider
     {
         Settings.SetAutoReconnect(enabled);
         Session.SetAutoReconnect(enabled);
-    }
-
-    public static void SetUseWebSocketDiscovery(bool enabled)
-    {
-        if (!Settings.SetUseWebSocketDiscovery(enabled))
-            return;
-        WorkflowNodeFactory.RequestRefresh();
     }
 
     public static void SetLoadNodes(bool enabled)

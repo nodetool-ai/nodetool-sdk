@@ -580,10 +580,6 @@ namespace Nodetool.SDK.VL.Factories
                           ?? NodetoolConstants.Defaults.BaseUrl;
             VlLog.Debug($"WorkflowNodeFactory: Target URL: {apiBase}{NodetoolConstants.Endpoints.Workflows}");
 
-            var webSocketClient = NodeToolClientProvider.UseWebSocketDiscovery &&
-                                  NodeToolClientProvider.IsConnected
-                ? NodeToolClientProvider.GetClient()
-                : null;
             var (metadataService, ownsMetadataService) =
                 ResolveMetadataService();
 
@@ -612,8 +608,7 @@ namespace Nodetool.SDK.VL.Factories
                 {
                     metadataService.Configure(
                         apiClient,
-                        options,
-                        webSocketClient);
+                        options);
                 }
                 catch (ObjectDisposedException)
                     when (!ownsMetadataService)
@@ -623,8 +618,7 @@ namespace Nodetool.SDK.VL.Factories
                     ownsMetadataService = true;
                     metadataService.Configure(
                         apiClient,
-                        options,
-                        webSocketClient);
+                        options);
                 }
 
                 List<WorkflowDetail> workflows;
@@ -644,8 +638,7 @@ namespace Nodetool.SDK.VL.Factories
                     ownsMetadataService = true;
                     metadataService.Configure(
                         apiClient,
-                        options,
-                        webSocketClient);
+                        options);
                     workflows = await metadataService
                         .FetchWorkflowMetadataAsync(
                             timeout.Token,
