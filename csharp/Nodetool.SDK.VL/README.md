@@ -144,7 +144,7 @@ Media transport:
   and avoids database/thumbnail work; disable it only to add the upload to the
   persistent NodeTool asset library. MIME type is inferred from the extension,
   with a hidden `ContentType` override for uncommon formats.
-- Media outputs remain typed SDK asset references (`AudioRef`, `VideoRef`, `DocumentRef`, `GenericAssetRef`, and the other specialized reference types), preserving URI, IDs, inline data, metadata, and media-specific properties.
+- Completed audio and video outputs are materialized asynchronously into the shared SDK cache and exposed as vvvv-native `Path` values (`Spread<Path>` for lists). Other file-backed outputs remain typed SDK asset references so their asset metadata stays available.
 - Individual NodeTool image and text-reference pins remain typed references where the node metadata identifies those types. Namespaced `type_name` values retain their native shape.
 - Image pins use `SKImage`. A workflow node owns images it produces and disposes them when replaced or when the node is disposed; downstream patches should treat output images as borrowed and must not dispose them. Input images remain owned by the caller.
 - NodeTool list metadata maps to immutable VL-native `Spread<T>` pins. Spreads are converted to transport arrays only while preparing execution parameters.
@@ -203,6 +203,7 @@ Discovery diagnostics:
 
 - `Nodetool Workflows -> WorkflowAPIStatus` reports the last successful UTC refresh, server version, authoritative interface source, workflow count, and last discovery error.
 - Pulse `Refresh` to request another compact discovery pass. Unchanged interfaces are reused by workflow revision, node-registry revision, and interface etag.
+- When workflow pins change during a live vvvv session, discovery retains the old node and publishes the new interface beside it with a short deterministic suffix. Replace the stale node with that newly discovered version. A fresh vvvv session gives the current interface its ordinary unsuffixed name again.
 - If a refresh fails after a successful load, the existing workflow nodes stay available and `Status` reports that their metadata is stale.
 
 vvvv logging under the `VL.Nodetool` category is intentionally restrained. A healthy AppHost emits one
