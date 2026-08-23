@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Globalization;
 using System.Linq;
 using System.Reactive.Subjects;
 using System.Text;
@@ -21,6 +20,7 @@ using Nodetool.SDK.Values;
 using Nodetool.SDK.VL.Services;
 using Nodetool.SDK.VL.Streaming;
 using Nodetool.SDK.VL.Utilities;
+using Nodetool.SDK.Utilities.Execution;
 using SkiaSharp;
 using VL.Lib.Basics.Audio;
 using VlPath = VL.Lib.IO.Path;
@@ -36,6 +36,8 @@ namespace Nodetool.SDK.VL.Nodes
         private readonly NodeMetadataResponse _nodeMetadata;
         private readonly Dictionary<string, IVLPin> _inputPins;
         private readonly Dictionary<string, IVLPin> _outputPins;
+        private readonly IVLPin[] _inputs;
+        private readonly IVLPin[] _outputs;
         private readonly IVLNodeDescription _nodeDescription;
 
         private readonly object _lock = new();
@@ -45,10 +47,12 @@ namespace Nodetool.SDK.VL.Nodes
         private readonly Dictionary<string, string> _nativeMediaOutputKinds = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _mediaOutputRequests = new(StringComparer.Ordinal);
         private readonly Dictionary<string, (string Signature, object Value)> _materializedMediaOutputs = new(StringComparer.Ordinal);
+        private readonly MediaOutputRetryGate _mediaOutputRetryGate = new();
+        private readonly DirtyFlag _outputsDirty = new();
         private readonly CancellationTokenSource _disposeCts = new();
         private readonly Queue<string> _debugLines = new();
         private const int DebugMaxLines = 30;
-        
+
         // Execution state
         private volatile bool _isRunning = false;
         private string _lastError = "";
@@ -64,7 +68,7 @@ namespace Nodetool.SDK.VL.Nodes
         // Auto-run on input change
         private bool _autoRunEnabled = false;
         private bool _restartOnChangeEnabled = false;
-        private string _lastInputSignature = "";
+        private ulong _lastInputSignature;
         private bool _rerunRequested = false;
 
         private volatile bool _cancelRequestedByRestart = false;
@@ -152,12 +156,15 @@ namespace Nodetool.SDK.VL.Nodes
                 isRunningPin.Value = false;
             if (_outputPins.TryGetValue("Error", out var errorPin))
                 errorPin.Value = string.Empty;
+
+            _inputs = _inputPins.Values.ToArray();
+            _outputs = _outputPins.Values.ToArray();
         }
 
         // IVLNode implementation
         public IVLNodeDescription NodeDescription => _nodeDescription;
-        public IVLPin[] Inputs => _inputPins.Values.ToArray();
-        public IVLPin[] Outputs => _outputPins.Values.ToArray();
+        public IVLPin[] Inputs => _inputs;
+        public IVLPin[] Outputs => _outputs;
 
         // IVLObject implementation  
         public NodeContext Context => _nodeContext;
@@ -200,6 +207,7 @@ namespace Nodetool.SDK.VL.Nodes
                         {
                             _onUpdatePulse = false;
                             _onUpdateHoldArmed = false;
+                            _outputsDirty.Mark();
                         }
                         else
                         {
@@ -259,7 +267,7 @@ namespace Nodetool.SDK.VL.Nodes
                 if (_autoRunEnabled)
                 {
                     var sig = ComputeInputSignature();
-                    if (!string.Equals(sig, _lastInputSignature, StringComparison.Ordinal))
+                    if (sig != _lastInputSignature)
                     {
                         _lastInputSignature = sig;
                         if (_isRunning)
@@ -298,6 +306,7 @@ namespace Nodetool.SDK.VL.Nodes
             {
                 _lastError = $"Update error: {VlLog.SafeError(ex)}";
                 _isRunning = false;
+                _outputsDirty.Mark();
             }
         }
 
@@ -373,7 +382,7 @@ namespace Nodetool.SDK.VL.Nodes
 
                 // Collect input values
                 var inputData = new Dictionary<string, object>(StringComparer.Ordinal);
-                
+
                 if (_nodeMetadata.Properties != null)
                 {
                     foreach (var property in _nodeMetadata.Properties)
@@ -762,6 +771,7 @@ namespace Nodetool.SDK.VL.Nodes
 
         private void InvalidateOutputs()
         {
+            _outputsDirty.Mark();
             // Coalesce a burst while retaining a trailing invalidation.
             if (Interlocked.CompareExchange(ref _invalidateScheduled, 1, 0) != 0)
                 return;
@@ -832,76 +842,8 @@ namespace Nodetool.SDK.VL.Nodes
             }
         }
 
-        private string ComputeInputSignature()
-        {
-            // Cheap stable signature (no JSON serialization) to detect input changes.
-            // Excludes execution-control pins.
-            var sb = new StringBuilder();
-
-            foreach (var kvp in _inputPins.OrderBy(k => k.Key, StringComparer.Ordinal))
-            {
-                if (kvp.Key is "Run" or "Cancel" or "AutoRun" or "RestartOnChange" or "ExecutionTimeoutSeconds")
-                    continue;
-
-                sb.Append(kvp.Key);
-                sb.Append('=');
-                sb.Append(ValueToSignatureFragment(kvp.Value.Value));
-                sb.Append(';');
-            }
-
-            return sb.ToString();
-        }
-
-        private static string ValueToSignatureFragment(object? value)
-        {
-            if (value == null)
-                return "null";
-
-            switch (value)
-            {
-                case string s:
-                    return $"str:{s}";
-                case bool b:
-                    return b ? "bool:true" : "bool:false";
-                case int i:
-                    return $"int:{i}";
-                case long l:
-                    return $"long:{l}";
-                case float f:
-                    return $"float:{f.ToString(CultureInfo.InvariantCulture)}";
-                case double d:
-                    return $"double:{d.ToString(CultureInfo.InvariantCulture)}";
-                case decimal m:
-                    return $"decimal:{m.ToString(CultureInfo.InvariantCulture)}";
-                case byte[] bytes:
-                    unchecked
-                    {
-                        int hash = 17;
-                        for (int i = 0; i < Math.Min(bytes.Length, 64); i++)
-                            hash = (hash * 31) + bytes[i];
-                        return $"bytes:{bytes.Length}:{hash}";
-                    }
-                case SKImage image:
-                    return $"skimage:{RuntimeHelpers.GetHashCode(image)}:" +
-                        $"{image.Width}x{image.Height}";
-            }
-
-            if (value is System.Collections.IEnumerable enumerable && value is not string)
-            {
-                var items = new List<string>();
-                int count = 0;
-                foreach (var item in enumerable)
-                {
-                    items.Add(ValueToSignatureFragment(item));
-                    count++;
-                    if (count >= 10)
-                        break;
-                }
-                return $"seq:{value.GetType().FullName}:{string.Join(",", items)}";
-            }
-
-            return $"{value.GetType().FullName}:{value}";
-        }
+        private ulong ComputeInputSignature()
+            => VlInputSignature.Compute(_inputPins);
 
         private NodeToolValue AccumulateText(
             string outputName,
@@ -975,6 +917,9 @@ namespace Nodetool.SDK.VL.Nodes
         /// </summary>
         private void UpdateOutputs()
         {
+            if (!_outputsDirty.TryConsume())
+                return;
+
             try
             {
                 bool isRunning;
@@ -1018,7 +963,7 @@ namespace Nodetool.SDK.VL.Nodes
                             // Get the expected VL type from the node metadata
                             var (expectedType, defaultValue) = MapNodeType(output.Type);
                             object? valueToSet;
-                            
+
                             if (outputsSnapshot.TryGetValue(output.Name, out var value))
                             {
                                 if (_nativeMediaOutputKinds.TryGetValue(
@@ -1059,6 +1004,7 @@ namespace Nodetool.SDK.VL.Nodes
                 {
                     _lastError = $"Output update error: {VlLog.SafeError(ex)}";
                 }
+                _outputsDirty.Mark();
             }
         }
 
@@ -1075,12 +1021,22 @@ namespace Nodetool.SDK.VL.Nodes
                 if (_materializedMediaOutputs.TryGetValue(pinName, out var cached) &&
                     string.Equals(cached.Signature, signature, StringComparison.Ordinal))
                 {
+                    _mediaOutputRetryGate.RecordSuccess(pinName);
                     materialized = cached.Value;
                     return true;
                 }
 
                 if (_mediaOutputRequests.TryGetValue(pinName, out var requested) &&
                     string.Equals(requested, signature, StringComparison.Ordinal))
+                {
+                    materialized = null;
+                    return false;
+                }
+
+                if (!_mediaOutputRetryGate.CanAttempt(
+                        pinName,
+                        signature,
+                        DateTimeOffset.UtcNow))
                 {
                     materialized = null;
                     return false;
@@ -1126,6 +1082,7 @@ namespace Nodetool.SDK.VL.Nodes
                         return;
                     }
                     _materializedMediaOutputs[pinName] = (signature, materialized);
+                    _mediaOutputRetryGate.RecordSuccess(pinName);
                 }
                 InvalidateOutputs();
             }
@@ -1135,15 +1092,34 @@ namespace Nodetool.SDK.VL.Nodes
             }
             catch (Exception ex)
             {
+                TimeSpan retryDelay = TimeSpan.Zero;
                 lock (_lock)
                 {
                     if (_mediaOutputRequests.TryGetValue(pinName, out var current) &&
                         string.Equals(current, signature, StringComparison.Ordinal))
                     {
                         _mediaOutputRequests.Remove(pinName);
+                        retryDelay = _mediaOutputRetryGate.RecordFailure(
+                            pinName,
+                            signature,
+                            DateTimeOffset.UtcNow);
                         _lastError =
                             $"Failed to materialize {mediaKind} output '{pinName}': " +
                             VlLog.SafeError(ex);
+                    }
+                }
+                InvalidateOutputs();
+                if (retryDelay > TimeSpan.Zero)
+                {
+                    try
+                    {
+                        await Task.Delay(retryDelay, cancellationToken)
+                            .ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (
+                        cancellationToken.IsCancellationRequested)
+                    {
+                        return;
                     }
                 }
                 InvalidateOutputs();
@@ -1159,6 +1135,7 @@ namespace Nodetool.SDK.VL.Nodes
                 while (_debugLines.Count >= DebugMaxLines)
                     _debugLines.Dequeue();
                 _debugLines.Enqueue(msg);
+                _outputsDirty.Mark();
             }
         }
 
@@ -1186,7 +1163,7 @@ namespace Nodetool.SDK.VL.Nodes
             if (pinType.IsArray && pinType.GetElementType() is Type elementType)
                 return Array.CreateInstance(elementType, 0);
             if (pinType == typeof(object)) return null;
-            
+
             // For other types, try to create an instance
             try
             {
@@ -1359,7 +1336,7 @@ namespace Nodetool.SDK.VL.Nodes
                     !string.IsNullOrWhiteSpace(_nodeMetadata.Namespace)
                         ? _nodeMetadata.Namespace.Trim()
                         : (_nodeMetadata.NodeType ?? "").Trim());
-                
+
                 // Create minimal pin descriptions - the factory handles the real documentation
                 Inputs = CreateInputDescriptions();
                 Outputs = CreateOutputDescriptions();
@@ -1375,7 +1352,7 @@ namespace Nodetool.SDK.VL.Nodes
             public IReadOnlyList<string> Tags => new List<string> { "Nodetool" }.AsReadOnly();
             public IVLNodeDescriptionFactory Factory => null!; // Factory is handled by VL's factory pattern
             public IEnumerable<Message> Messages => Enumerable.Empty<Message>();
-            
+
             private readonly Subject<object> _invalidated = new Subject<object>();
             public IObservable<object> Invalidated => _invalidated;
             public void Invalidate() => _invalidated.OnNext(this);
@@ -1412,7 +1389,7 @@ namespace Nodetool.SDK.VL.Nodes
                     0,
                     ExecutionPinVisibility.IsInputVisible(
                         "ExecutionTimeoutSeconds")));
-                
+
                 if (_nodeMetadata.Properties != null)
                 {
                     foreach (var property in _nodeMetadata.Properties)
@@ -1430,14 +1407,14 @@ namespace Nodetool.SDK.VL.Nodes
                             initial));
                     }
                 }
-                
+
                 return pins.AsReadOnly();
             }
 
             private IReadOnlyList<IVLPinDescription> CreateOutputDescriptions()
             {
                 var pins = new List<IVLPinDescription>();
-                
+
                 if (_nodeMetadata.Outputs != null)
                 {
                     foreach (var output in _nodeMetadata.Outputs)
@@ -1458,7 +1435,7 @@ namespace Nodetool.SDK.VL.Nodes
                         typeof(IAudioSource),
                         null));
                 }
-                
+
                 pins.Add(new SimplePinDescription("IsRunning", typeof(bool), false));
                 pins.Add(new SimplePinDescription("On Update", typeof(bool), false));
                 pins.Add(new SimplePinDescription(
@@ -1477,7 +1454,7 @@ namespace Nodetool.SDK.VL.Nodes
                     typeof(string),
                     "",
                     ExecutionPinVisibility.IsOutputVisible("Debug")));
-                
+
                 return pins.AsReadOnly();
             }
         }

@@ -1,12 +1,9 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
-using System.Globalization;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Runtime.CompilerServices;
 using SkiaSharp;
@@ -36,6 +33,9 @@ namespace Nodetool.SDK.VL.Nodes
         private readonly WorkflowNodeDescription _description;
         private readonly Dictionary<string, IVLPin> _inputPins;
         private readonly Dictionary<string, IVLPin> _outputPins;
+        private readonly IVLPin[] _inputs;
+        private readonly IVLPin[] _outputs;
+        private readonly IDisposable? _descriptionLease;
 
         private bool _lastRunState = false;
         private bool _lastCancelState = false;
@@ -66,36 +66,49 @@ namespace Nodetool.SDK.VL.Nodes
         private const int DebugMaxLines = 30;
         private int _invalidateScheduled;
 
-        public WorkflowNodeBase(NodeContext nodeContext, WorkflowNodeDescription description, WorkflowDetail workflow)
+        public WorkflowNodeBase(
+            NodeContext nodeContext,
+            WorkflowNodeDescription description,
+            WorkflowDetail workflow)
+            : this(nodeContext, description, workflow, null)
+        {
+        }
+
+        internal WorkflowNodeBase(
+            NodeContext nodeContext,
+            WorkflowNodeDescription description,
+            WorkflowDetail workflow,
+            IDisposable? descriptionLease)
         {
             _nodeContext = nodeContext ?? throw new ArgumentNullException(nameof(nodeContext));
             _description = description ?? throw new ArgumentNullException(nameof(description));
             _workflow = workflow ?? throw new ArgumentNullException(nameof(workflow));
-            
+            _descriptionLease = descriptionLease;
+
             // Create input pins
             _inputPins = new Dictionary<string, IVLPin>();
-            
+
             // Add run pin
             _inputPins["Run"] = new InternalPin("Run", typeof(bool), false);
             _inputPins["Cancel"] = new InternalPin("Cancel", typeof(bool), false);
             _inputPins["AutoRun"] = new InternalPin("AutoRun", typeof(bool), false);
             _inputPins["RestartOnChange"] = new InternalPin("RestartOnChange", typeof(bool), false);
             _inputPins["ExecutionTimeoutSeconds"] = new InternalPin("ExecutionTimeoutSeconds", typeof(int), 0);
-            
+
             // Add workflow input pins
             foreach (var property in _workflow.GetInputProperties())
             {
                 // Get consistent VL type and default value
                 var (vlType, typeDefault) = WorkflowVlTypeMapping.GetInputTypeAndDefault(property.Type);
-                var defaultValue = property.DefaultValue != null 
-                    ? ConvertToExpectedType(property.DefaultValue, vlType) 
+                var defaultValue = property.DefaultValue != null
+                    ? ConvertToExpectedType(property.DefaultValue, vlType)
                     : typeDefault;
                 _inputPins[property.Name] = new InternalPin(property.Name, vlType, defaultValue);
             }
-            
+
             // Create output pins
             _outputPins = new Dictionary<string, IVLPin>();
-            
+
             // Add standard output pins
             _outputPins["IsRunning"] = new InternalPin("IsRunning", typeof(bool), false);
             _outputPins["Execution Time"] = new InternalPin(
@@ -133,13 +146,16 @@ namespace Nodetool.SDK.VL.Nodes
             foreach (var output in _outputPins)
                 _latchedOutputValues[output.Key] = output.Value.Value;
 
+            _inputs = _inputPins.Values.ToArray();
+            _outputs = _outputPins.Values.ToArray();
+
             VlLog.Debug(
                 $"WorkflowNodeBase: created '{_workflow.Name}' with " +
                 $"{_inputPins.Count} inputs and {_outputPins.Count} outputs");
         }
 
-        public IVLPin[] Inputs => _inputPins.Values.ToArray();
-        public IVLPin[] Outputs => _outputPins.Values.ToArray();
+        public IVLPin[] Inputs => _inputs;
+        public IVLPin[] Outputs => _outputs;
 
         // IVLNode implementation
         public IVLNodeDescription NodeDescription => _description;
@@ -481,72 +497,8 @@ namespace Nodetool.SDK.VL.Nodes
             }
         }
 
-        private string ComputeInputSignature()
-        {
-            // Cheap stable signature to detect input changes; excludes Run/AutoRun.
-            var sb = new StringBuilder();
-            foreach (var kvp in _inputPins.OrderBy(k => k.Key, StringComparer.Ordinal))
-            {
-                if (kvp.Key is "Run" or "Cancel" or "AutoRun" or "RestartOnChange" or "ExecutionTimeoutSeconds")
-                    continue;
-
-                sb.Append(kvp.Key);
-                sb.Append('=');
-                sb.Append(ValueToSignatureFragment(kvp.Value.Value));
-                sb.Append(';');
-            }
-            return sb.ToString();
-        }
-
-        private static string ValueToSignatureFragment(object? value)
-        {
-            if (value == null)
-                return "null";
-
-            switch (value)
-            {
-                case string s:
-                    return $"str:{s}";
-                case bool b:
-                    return b ? "bool:true" : "bool:false";
-                case int i:
-                    return $"int:{i}";
-                case long l:
-                    return $"long:{l}";
-                case float f:
-                    return $"float:{f.ToString(CultureInfo.InvariantCulture)}";
-                case double d:
-                    return $"double:{d.ToString(CultureInfo.InvariantCulture)}";
-                case decimal m:
-                    return $"decimal:{m.ToString(CultureInfo.InvariantCulture)}";
-                case byte[] bytes:
-                    unchecked
-                    {
-                        int hash = 17;
-                        for (int i = 0; i < Math.Min(bytes.Length, 64); i++)
-                            hash = (hash * 31) + bytes[i];
-                        return $"bytes:{bytes.Length}:{hash}";
-                    }
-                case SKImage img:
-                    return $"skimage:{img.Width}x{img.Height}";
-            }
-
-            if (value is System.Collections.IEnumerable enumerable && value is not string)
-            {
-                var items = new List<string>();
-                int count = 0;
-                foreach (var item in enumerable)
-                {
-                    items.Add(ValueToSignatureFragment(item));
-                    count++;
-                    if (count >= 10)
-                        break;
-                }
-                return $"seq:{value.GetType().FullName}:{string.Join(",", items)}";
-            }
-
-            return $"{value.GetType().FullName}:{value}";
-        }
+        private ulong ComputeInputSignature()
+            => VlInputSignature.Compute(_inputPins);
 
         private void AppendDebug(string line)
         {
@@ -868,7 +820,7 @@ namespace Nodetool.SDK.VL.Nodes
             if (vlType.IsArray && vlType.GetElementType() is Type elementType)
                 return Array.CreateInstance(elementType, 0);
             if (vlType == typeof(SKImage)) return null!;
-            
+
             try
             {
                 return Activator.CreateInstance(vlType) ?? "";
@@ -978,27 +930,34 @@ namespace Nodetool.SDK.VL.Nodes
                     $"WorkflowNodeBase: disposing '{_workflow.Name}'");
 
                 _isDisposed = true;
-                try { _disposeCts.Cancel(); } catch { /* ignore */ }
-                if (_executionRuntime is { } runtime)
+                try
                 {
-                    runtime.SnapshotChanged -= OnExecutionSnapshotChanged;
-                    runtime.StreamReceived -= OnExecutionStreamReceived;
-                    _executionRuntime = null;
-                    _ = DisposeRuntimeAsync(runtime);
-                }
+                    try { _disposeCts.Cancel(); } catch { /* ignore */ }
+                    if (_executionRuntime is { } runtime)
+                    {
+                        runtime.SnapshotChanged -= OnExecutionSnapshotChanged;
+                        runtime.StreamReceived -= OnExecutionStreamReceived;
+                        _executionRuntime = null;
+                        _ = DisposeRuntimeAsync(runtime);
+                    }
 
-                while (_pendingStateUpdates.TryDequeue(out _))
-                {
-                }
+                    while (_pendingStateUpdates.TryDequeue(out _))
+                    {
+                    }
 
-                foreach (var img in _latestImages.Values)
-                {
-                    try { img.Dispose(); } catch { /* ignore */ }
+                    foreach (var img in _latestImages.Values)
+                    {
+                        try { img.Dispose(); } catch { /* ignore */ }
+                    }
+                    _latestImages.Clear();
+                    _latchedOutputValues.Clear();
+                    _outputUpdateTracker.Reset();
+                    _disposeCts.Dispose();
                 }
-                _latestImages.Clear();
-                _latchedOutputValues.Clear();
-                _outputUpdateTracker.Reset();
-                _disposeCts.Dispose();
+                finally
+                {
+                    _descriptionLease?.Dispose();
+                }
             }
         }
 

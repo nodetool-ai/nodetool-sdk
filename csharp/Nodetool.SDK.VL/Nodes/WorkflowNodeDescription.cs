@@ -8,6 +8,7 @@ using VL.Core.Diagnostics;
 using Nodetool.SDK.VL.Models;
 using Nodetool.SDK.VL.Streaming;
 using Nodetool.SDK.VL.Utilities;
+using Nodetool.SDK.Utilities.Execution;
 using SkiaSharp;
 using VL.Lib.Basics.Audio;
 
@@ -20,6 +21,7 @@ namespace Nodetool.SDK.VL.Nodes
     {
         private readonly WorkflowDetail _workflow;
         private readonly IVLNodeDescriptionFactory _factory;
+        private readonly WorkflowDescriptionLifetime? _lifetime;
 
         // Standard pin names
         public const string RunInputName = "Run";
@@ -37,9 +39,24 @@ namespace Nodetool.SDK.VL.Nodes
             string vlNodeName,
             string category,
             IVLNodeDescriptionFactory factory)
+            : this(workflow, vlNodeName, category, factory, null)
+        {
+        }
+
+        internal WorkflowNodeDescription(
+            WorkflowDetail workflow,
+            string vlNodeName,
+            string category,
+            IVLNodeDescriptionFactory factory,
+            Action<WorkflowNodeDescription>? becameInactive)
         {
             _workflow = workflow ?? throw new ArgumentNullException(nameof(workflow));
             _factory = factory ?? throw new ArgumentNullException(nameof(factory));
+            if (becameInactive != null)
+            {
+                _lifetime = new WorkflowDescriptionLifetime(
+                    () => becameInactive(this));
+            }
 
             Name = vlNodeName;
             Category = category;
@@ -105,11 +122,11 @@ namespace Nodetool.SDK.VL.Nodes
             {
                 var summary = property.Description ?? property.Name ?? "Workflow input";
                 var remarks = BuildInputRemarks(property);
-                
+
                 // Get consistent VL type and default value
                 var (vlType, typeDefault) = WorkflowVlTypeMapping.GetInputTypeAndDefault(property.Type);
-                var defaultValue = property.DefaultValue != null 
-                    ? ConvertToVLType(property.DefaultValue, vlType) 
+                var defaultValue = property.DefaultValue != null
+                    ? ConvertToVLType(property.DefaultValue, vlType)
                     : typeDefault;
 
                 inputPins.Add(new PinDescription(property.Name ?? "UnknownInput", vlType, defaultValue, summary, remarks));
@@ -149,7 +166,7 @@ namespace Nodetool.SDK.VL.Nodes
             {
                 var summary = $"📤 {property.Name}";
                 var remarks = BuildOutputRemarks(property);
-                
+
                 // Get consistent VL type and default value
                 var (vlType, defaultValue) = WorkflowVlTypeMapping.GetTypeAndDefault(property.Type);
 
@@ -203,8 +220,23 @@ namespace Nodetool.SDK.VL.Nodes
 
         public IVLNode CreateInstance(NodeContext nodeContext)
         {
-            return new WorkflowNodeBase(nodeContext, this, _workflow);
+            var lease = _lifetime?.Acquire();
+            try
+            {
+                return new WorkflowNodeBase(
+                    nodeContext,
+                    this,
+                    _workflow,
+                    lease);
+            }
+            catch
+            {
+                lease?.Dispose();
+                throw;
+            }
         }
+
+        internal int ActiveInstanceCount => _lifetime?.ActiveInstances ?? 0;
 
         public IVLNodeDescription? Update(object? updateContext)
         {
@@ -221,6 +253,25 @@ namespace Nodetool.SDK.VL.Nodes
             var parts = new List<string>();
             if (!string.IsNullOrWhiteSpace(_workflow.Id))
                 parts.Add(TrimTrailingPeriod(_workflow.Id.Trim()));
+            foreach (var diagnostic in _workflow.Descriptor.Diagnostics)
+            {
+                if (diagnostic.Code is not "duplicate_input_name" and
+                    not "duplicate_output_name")
+                {
+                    continue;
+                }
+
+                var direction = diagnostic.Code == "duplicate_input_name"
+                    ? "input"
+                    : "output";
+                var pinName = string.IsNullOrWhiteSpace(diagnostic.PinName)
+                    ? "unnamed"
+                    : diagnostic.PinName;
+                parts.Add(
+                    $"Interface note: duplicate {direction} name '{pinName}' " +
+                    "uses one shared public pin. Give the pins distinct names " +
+                    "in NodeTool to expose them separately");
+            }
             // Don't repeat Name/Description here: vvvv shows Summary + Remarks, and Summary already contains the
             // human-readable description/title.
 
