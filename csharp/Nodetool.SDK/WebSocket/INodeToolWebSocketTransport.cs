@@ -4,7 +4,7 @@ namespace Nodetool.SDK.WebSocket;
 /// Lowest-level injectable WebSocket transport used by the execution client.
 /// Implementations own framing and receive dispatch.
 /// </summary>
-public interface INodeToolWebSocketTransport :
+internal interface INodeToolWebSocketTransport :
     IDisposable,
     IAsyncDisposable
 {

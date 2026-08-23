@@ -154,7 +154,6 @@ public sealed class NodeToolConnectionSessionTests
 
         using var services = await session.CreateServicesAsync();
 
-        Assert.NotNull(services.Api);
         Assert.IsType<WorkflowCatalog>(services.Workflows);
         Assert.IsType<ModelCatalog>(services.Models);
         Assert.IsType<ModelDownloadService>(services.ModelDownloads);

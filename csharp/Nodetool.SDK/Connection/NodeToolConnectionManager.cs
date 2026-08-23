@@ -10,7 +10,7 @@ namespace Nodetool.SDK.Connection;
 /// Owns the HTTP and WebSocket clients for one immutable connection profile.
 /// Hosts own the manager and dispose it when their connection scope ends.
 /// </summary>
-public sealed class NodeToolConnectionManager :
+internal sealed class NodeToolConnectionManager :
     INodeToolExecutionConnection,
     IAsyncDisposable,
     IDisposable

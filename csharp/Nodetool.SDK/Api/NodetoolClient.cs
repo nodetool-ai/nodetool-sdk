@@ -13,7 +13,7 @@ namespace Nodetool.SDK.Api;
 /// <summary>
 /// HTTP client implementation for the Nodetool API
 /// </summary>
-public class NodetoolClient : INodetoolClient
+internal sealed class NodetoolClient : INodetoolClient
 {
     private readonly HttpClient _httpClient;
     private readonly bool _ownsHttpClient;

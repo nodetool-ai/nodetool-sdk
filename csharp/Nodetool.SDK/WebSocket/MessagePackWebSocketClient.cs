@@ -14,7 +14,7 @@ namespace Nodetool.SDK.WebSocket;
 /// WebSocket client with MessagePack support and JSON fallback for NodeTool communication.
 /// Integrates with the type registry system for automatic message deserialization.
 /// </summary>
-public class MessagePackWebSocketClient : INodeToolWebSocketTransport
+internal sealed class MessagePackWebSocketClient : INodeToolWebSocketTransport
 {
     private readonly ILogger _logger;
     private ClientWebSocket? _webSocket;
@@ -469,7 +469,7 @@ public class MessagePackWebSocketClient : INodeToolWebSocketTransport
     /// <summary>
     /// Fire the MessageReceived event.
     /// </summary>
-    protected virtual void OnMessageReceived(MessageReceivedEventArgs args)
+    private void OnMessageReceived(MessageReceivedEventArgs args)
     {
         MessageReceived?.Invoke(this, args);
     }
@@ -477,7 +477,7 @@ public class MessagePackWebSocketClient : INodeToolWebSocketTransport
     /// <summary>
     /// Fire the ConnectionStatusChanged event.
     /// </summary>
-    protected virtual void OnConnectionStatusChanged(ConnectionStatusEventArgs args)
+    private void OnConnectionStatusChanged(ConnectionStatusEventArgs args)
     {
         ConnectionStatusChanged?.Invoke(this, args);
     }

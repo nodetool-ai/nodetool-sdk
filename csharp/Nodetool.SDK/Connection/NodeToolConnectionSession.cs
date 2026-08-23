@@ -13,8 +13,7 @@ namespace Nodetool.SDK.Connection;
 
 /// <summary>
 /// Primary SDK entry point for one replaceable NodeTool connection. It
-/// coordinates HTTP services and WebSocket execution while preserving access
-/// to the low-level clients.
+/// coordinates HTTP services and WebSocket execution behind one stable facade.
 /// </summary>
 public sealed class NodeToolConnectionSession :
     INodeToolExecutionConnection,
@@ -54,7 +53,7 @@ public sealed class NodeToolConnectionSession :
         }
     }
 
-    public INodeToolExecutionClient? CurrentClient
+    internal INodeToolExecutionClient? CurrentClient
     {
         get
         {
@@ -64,6 +63,7 @@ public sealed class NodeToolConnectionSession :
     }
 
     public bool IsConnected => CurrentClient?.IsConnected == true;
+    public string? ExecutionTargetId => CurrentClient?.ExecutionTargetId;
     public bool IsDisposed
     {
         get
@@ -168,7 +168,7 @@ public sealed class NodeToolConnectionSession :
         return true;
     }
 
-    public async Task<INodetoolClient> GetApiClientAsync(
+    internal async Task<INodetoolClient> GetApiClientAsync(
         CancellationToken cancellationToken = default)
     {
         var (manager, generation) = GetOrCreateManager();
@@ -262,7 +262,70 @@ public sealed class NodeToolConnectionSession :
             cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<INodeToolExecutionClient> GetConnectedClientAsync(
+    public async Task<IExecutionSession> ExecuteGraphAsync(
+        Types.Graph graph,
+        Dictionary<string, object>? inputs = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(graph);
+        var client = await GetConnectedClientAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return await client.ExecuteGraphAsync(
+            graph,
+            inputs,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IExecutionSession> ExecuteNodeAsync(
+        string nodeType,
+        Dictionary<string, object>? inputs = null,
+        WorkflowExecutionOptions? executionOptions = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nodeType);
+        await EnsureExecutionOptionsSupportedAsync(
+            executionOptions,
+            cancellationToken).ConfigureAwait(false);
+        var client = await GetConnectedClientAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return await client.ExecuteNodeAsync(
+            nodeType,
+            inputs,
+            executionOptions,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task CancelJobAsync(
+        string jobId,
+        string? workflowId = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(jobId);
+        var client = await GetConnectedClientAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (client is not NodeToolExecutionClient executionClient)
+            throw new InvalidOperationException("The active execution client cannot cancel jobs.");
+        await executionClient.CancelJobAsync(
+            jobId,
+            workflowId,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task EnsureExecutionOptionsSupportedAsync(
+        WorkflowExecutionOptions? executionOptions,
+        CancellationToken cancellationToken)
+    {
+        if (executionOptions is null ||
+            WorkflowExecutionOptionNegotiator.IsDefault(executionOptions))
+            return;
+        var capabilities = await GetSdkCapabilitiesAsync(cancellationToken)
+            .ConfigureAwait(false);
+        WorkflowExecutionOptionNegotiator.EnsureSupported(
+            capabilities,
+            executionOptions);
+    }
+
+    internal async Task<INodeToolExecutionClient> GetConnectedClientAsync(
         CancellationToken cancellationToken = default)
     {
         var (manager, generation) = GetOrCreateManager();
@@ -441,6 +504,11 @@ public sealed class NodeToolConnectionSession :
         if (client != null)
             client.ConnectionStatusChanged -= OnClientStatusChanged;
     }
+
+    Task<INodeToolExecutionClient>
+        INodeToolExecutionConnection.GetConnectedClientAsync(
+            CancellationToken cancellationToken)
+        => GetConnectedClientAsync(cancellationToken);
 
     public void Dispose()
     {

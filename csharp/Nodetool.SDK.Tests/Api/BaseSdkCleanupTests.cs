@@ -2,8 +2,11 @@ using System.Net;
 using System.Text;
 using Nodetool.SDK.Api;
 using Nodetool.SDK.Assets;
+using Nodetool.SDK.Connection;
+using Nodetool.SDK.Execution;
 using Nodetool.SDK.Types;
 using Nodetool.SDK.Types.Assets;
+using Nodetool.SDK.WebSocket;
 
 namespace Nodetool.SDK.Tests.Api;
 
@@ -34,6 +37,30 @@ public class BaseSdkCleanupTests
         Assert.DoesNotContain("ExecuteWorkflowAsync", interfaceMethods);
         Assert.DoesNotContain("ExecuteNodeAsync", clientMethods);
         Assert.DoesNotContain("ExecuteWorkflowAsync", clientMethods);
+    }
+
+    [Fact]
+    public void PublicSurface_ExposesSessionInsteadOfRawTransportClients()
+    {
+        Assert.False(typeof(NodetoolClient).IsVisible);
+        Assert.False(typeof(NodeToolConnectionManager).IsVisible);
+        Assert.False(typeof(NodeToolExecutionClient).IsVisible);
+        Assert.False(typeof(MessagePackWebSocketClient).IsVisible);
+        Assert.False(typeof(INodeToolWebSocketTransport).IsVisible);
+
+        var publicSessionMembers = typeof(NodeToolConnectionSession)
+            .GetMembers()
+            .Select(member => member.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        Assert.DoesNotContain("CurrentClient", publicSessionMembers);
+        Assert.DoesNotContain("GetApiClientAsync", publicSessionMembers);
+        Assert.DoesNotContain("GetConnectedClientAsync", publicSessionMembers);
+        Assert.Null(typeof(NodeToolSessionServices).GetProperty("Api"));
+
+        Assert.Contains("ExecuteWorkflowAsync", publicSessionMembers);
+        Assert.Contains("ExecuteGraphAsync", publicSessionMembers);
+        Assert.Contains("ExecuteNodeAsync", publicSessionMembers);
+        Assert.Contains("CancelJobAsync", publicSessionMembers);
     }
 
     [Fact]

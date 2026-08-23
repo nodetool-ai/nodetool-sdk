@@ -283,7 +283,7 @@ public static class NodeToolClientProvider
     /// <param name="serverUrl">Server URL (default: ws://localhost:7777)</param>
     /// <param name="apiKey">Optional API key</param>
     /// <returns>The shared execution client.</returns>
-    public static INodeToolExecutionClient GetClient(string? serverUrl = null, string? apiKey = null)
+    internal static INodeToolExecutionClient GetClient(string? serverUrl = null, string? apiKey = null)
     {
         lock (_lock)
         {

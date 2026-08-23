@@ -18,6 +18,7 @@ public sealed class NodeToolSessionServices : IDisposable
     private readonly Uri _apiBaseUrl;
     private readonly string? _authToken;
     private readonly HttpClient? _httpClient;
+    private readonly INodetoolClient _api;
     private bool _disposed;
 
     internal NodeToolSessionServices(
@@ -29,7 +30,7 @@ public sealed class NodeToolSessionServices : IDisposable
         string? authToken,
         HttpClient? httpClient)
     {
-        Api = api;
+        _api = api;
         _workflowCatalog = workflowCatalog;
         _modelCatalog = modelCatalog;
         ModelDownloads = modelDownloads;
@@ -39,8 +40,6 @@ public sealed class NodeToolSessionServices : IDisposable
         PersistentAssets = new AssetUploader(api);
         TemporaryAssets = new AssetUploader(api, useTemporaryUploads: true);
     }
-
-    public INodetoolClient Api { get; }
 
     public IWorkflowCatalog Workflows => _workflowCatalog;
 
@@ -57,7 +56,70 @@ public sealed class NodeToolSessionServices : IDisposable
         CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        return Api.PreflightWorkflowAsync(request, cancellationToken);
+        return _api.PreflightWorkflowAsync(request, cancellationToken);
+    }
+
+    public Task<HealthResponse> GetHealthAsync(
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _api.GetHealthAsync(cancellationToken);
+    }
+
+    public Task<List<NodeMetadataResponse>> GetNodeTypesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _api.GetNodeTypesAsync(cancellationToken);
+    }
+
+    public Task<NodeTypeInventoryResponse> GetNodeTypeInventoryAsync(
+        int cursor = 0,
+        int limit = 100,
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _api.GetNodeTypeInventoryAsync(cursor, limit, cancellationToken);
+    }
+
+    public Task<WorkflowResponse> GetWorkflowAsync(
+        string workflowId,
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _api.GetWorkflowAsync(workflowId, cancellationToken);
+    }
+
+    public Task<AssetResponse> GetAssetAsync(
+        string assetId,
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _api.GetAssetAsync(assetId, cancellationToken);
+    }
+
+    public Task<Stream> DownloadAssetAsync(
+        string assetId,
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _api.DownloadAssetAsync(assetId, cancellationToken);
+    }
+
+    public Task<JobResponse> GetJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _api.GetJobAsync(jobId, cancellationToken);
+    }
+
+    public Task CancelJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _api.CancelJobAsync(jobId, cancellationToken);
     }
 
     public IAssetMaterializer CreateAssetMaterializer(
@@ -66,7 +128,7 @@ public sealed class NodeToolSessionServices : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         return new AssetMaterializer(
             async (assetId, cancellationToken) =>
-                await Api.GetAssetAsync(assetId, cancellationToken)
+                await _api.GetAssetAsync(assetId, cancellationToken)
                     .ConfigureAwait(false),
             _apiBaseUrl,
             _authToken,

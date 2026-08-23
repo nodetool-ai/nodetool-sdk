@@ -12,7 +12,7 @@ namespace Nodetool.SDK.Execution;
 /// Implementation of the NodeTool execution client using WebSocket communication.
 /// Manages connections, session tracking, and message routing.
 /// </summary>
-public class NodeToolExecutionClient : INodeToolExecutionClient
+internal sealed class NodeToolExecutionClient : INodeToolExecutionClient
 {
     private readonly INodeToolWebSocketTransport _webSocketClient;
     private readonly ILogger<NodeToolExecutionClient> _logger;
