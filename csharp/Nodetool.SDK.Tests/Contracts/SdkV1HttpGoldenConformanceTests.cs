@@ -57,8 +57,7 @@ public sealed class SdkV1HttpGoldenConformanceTests
                     continue;
                 }
 
-                // Routing-only 404/405 bodies are deliberately outside an
-                // OpenAPI operation. Stable SDK errors carry code/detail.
+                // Stable SDK errors carry exactly code/message/retryable.
                 if (body.ValueKind == JsonValueKind.Object &&
                     body.TryGetProperty("code", out _))
                 {
@@ -67,7 +66,7 @@ public sealed class SdkV1HttpGoldenConformanceTests
                         JsonOptions);
                     Assert.NotNull(error);
                     Assert.False(string.IsNullOrWhiteSpace(error.Code));
-                    Assert.False(string.IsNullOrWhiteSpace(error.Detail));
+                    Assert.False(string.IsNullOrWhiteSpace(error.Message));
                     structuredErrorCount += 1;
                 }
                 else
@@ -79,7 +78,7 @@ public sealed class SdkV1HttpGoldenConformanceTests
 
         Assert.Equal(11, fixturePaths.Length);
         Assert.Equal(45, captureCount);
-        Assert.Equal(27, structuredErrorCount);
+        Assert.Equal(34, structuredErrorCount);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using MessagePack;
 using MessagePack.Resolvers;
+using Nodetool.SDK.Types;
 using Nodetool.SDK.WebSocket;
 
 namespace Nodetool.SDK.Tests.Contracts;
@@ -16,59 +17,77 @@ public sealed class SdkV1MessagePackGoldenConformanceTests
                 StandardResolver.Instance));
 
     [Fact]
-    public void EveryWebSocketGolden_DecodesToItsPublishedMeaning()
+    public void EveryExecutionFrame_DecodesToItsPublishedBytes()
     {
-        var fixturePaths = WebSocketFixturePaths();
-        using var client = new MessagePackWebSocketClient();
+        using var fixture = ExecutionFixture();
+        var frames = fixture.RootElement.GetProperty("frames").EnumerateArray().ToArray();
 
-        foreach (var fixturePath in fixturePaths)
+        foreach (var frame in frames)
         {
-            using var fixture = JsonDocument.Parse(File.ReadAllText(fixturePath));
-            var root = fixture.RootElement;
-            var requestBytes = Convert.FromHexString(
-                root.GetProperty("messagepack_request_hex").GetString()!);
-            var responseBytes = Convert.FromHexString(
-                root.GetProperty("messagepack_response_hex").GetString()!);
-
-            var request = MessagePackSerializer.Deserialize<Dictionary<string, object?>>(
-                requestBytes,
+            var bytes = Convert.FromHexString(
+                frame.GetProperty("messagepack_hex").GetString()!);
+            var decoded = MessagePackSerializer.Deserialize<Dictionary<string, object?>>(
+                bytes,
                 MessagePackOptions);
-            var response = Assert.IsType<Dictionary<string, object?>>(
-                client.DeserializeMessagePack(responseBytes));
 
-            Assert.True(JsonNode.DeepEquals(
-                JsonNode.Parse(root.GetProperty("request").GetRawText()),
-                JsonSerializer.SerializeToNode(Normalize(request))));
-            Assert.True(JsonNode.DeepEquals(
-                JsonNode.Parse(root.GetProperty("response").GetRawText()),
-                JsonSerializer.SerializeToNode(Normalize(response))));
+            Assert.True(
+                JsonNode.DeepEquals(
+                    JsonNode.Parse(frame.GetProperty("message").GetRawText()),
+                    JsonSerializer.SerializeToNode(Normalize(decoded))),
+                $"Execution frame did not match its golden bytes: {frame.GetProperty("name").GetString()}");
         }
 
-        Assert.Equal(8, fixturePaths.Length);
+        Assert.Equal(15, frames.Length);
+        Assert.Equal(6, frames.Count(frame =>
+            frame.GetProperty("direction").GetString() == "client"));
+        Assert.Equal(9, frames.Count(frame =>
+            frame.GetProperty("direction").GetString() == "server"));
     }
 
     [Fact]
-    public void EverySupportedRequestEnvelope_PreservesCommandAndCorrelation()
+    public void EveryServerExecutionFrame_IsConsumedByTheProductionDecoder()
     {
-        foreach (var fixturePath in WebSocketFixturePaths())
+        using var fixture = ExecutionFixture();
+        using var client = new MessagePackWebSocketClient();
+
+        foreach (var frame in fixture.RootElement
+                     .GetProperty("frames")
+                     .EnumerateArray()
+                     .Where(frame => frame.GetProperty("direction").GetString() == "server"))
         {
-            using var fixture = JsonDocument.Parse(File.ReadAllText(fixturePath));
-            var expected = fixture.RootElement.GetProperty("request");
-            var command = expected.GetProperty("command").GetString()!;
-            var requestId = expected.GetProperty("request_id").GetString()!;
-            var data = JsonSerializer.Deserialize<Dictionary<string, object?>>(
-                expected.GetProperty("data").GetRawText())!;
+            var message = frame.GetProperty("message");
+            var bytes = Convert.FromHexString(
+                frame.GetProperty("messagepack_hex").GetString()!);
+            var decoded = client.DeserializeMessagePack(bytes);
 
-            var envelope = MessagePackWebSocketClient.CreateRequestEnvelope(
-                command,
-                data,
-                requestId);
+            Assert.NotNull(decoded);
+            if (!message.TryGetProperty("type", out var typeElement))
+            {
+                Assert.IsType<Dictionary<string, object?>>(decoded);
+                continue;
+            }
 
-            Assert.Equal(command, envelope["command"]);
-            Assert.Equal(requestId, envelope["request_id"]);
-            Assert.Same(data, envelope["data"]);
+            var expectedType = typeElement.GetString();
+            Assert.IsType(ExpectedDecodedType(expectedType), decoded);
         }
     }
+
+    private static Type ExpectedDecodedType(string? type) => type switch
+    {
+        "job_update" => typeof(JobUpdate),
+        "node_update" => typeof(NodeUpdate),
+        "node_progress" => typeof(NodeProgress),
+        "output_update" => typeof(OutputUpdate),
+        "chunk" => typeof(ChunkMessage),
+        _ => typeof(Dictionary<string, object?>),
+    };
+
+    private static JsonDocument ExecutionFixture() => JsonDocument.Parse(
+        File.ReadAllText(Path.Combine(
+            SdkV1ContractFixture.BundleRoot,
+            "fixtures",
+            "sdk-v1",
+            "execution-wire.json")));
 
     private static object? Normalize(object? value)
     {
@@ -85,8 +104,9 @@ public sealed class SdkV1MessagePackGoldenConformanceTests
             var result = new Dictionary<string, object?>(StringComparer.Ordinal);
             foreach (DictionaryEntry item in dictionary)
             {
-                result[Convert.ToString(item.Key, System.Globalization.CultureInfo.InvariantCulture)!] =
-                    Normalize(item.Value);
+                result[Convert.ToString(
+                    item.Key,
+                    System.Globalization.CultureInfo.InvariantCulture)!] = Normalize(item.Value);
             }
             return result;
         }
@@ -96,11 +116,4 @@ public sealed class SdkV1MessagePackGoldenConformanceTests
         }
         return value;
     }
-
-    private static string[] WebSocketFixturePaths() => Directory
-        .GetFiles(
-            Path.Combine(SdkV1ContractFixture.BundleRoot, "fixtures", "sdk-v1"),
-            "ws-*.json")
-        .Order(StringComparer.Ordinal)
-        .ToArray();
 }

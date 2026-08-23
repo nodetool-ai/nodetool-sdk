@@ -219,7 +219,7 @@ public class NodetoolClientContractTests
             new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
                 Content = new StringContent(
-                    """{"code":"PREFLIGHT_LEVEL_UNAVAILABLE","detail":"Execution readiness unavailable.","retryable":false}""")
+                    """{"code":"PREFLIGHT_LEVEL_UNAVAILABLE","message":"Execution readiness unavailable.","retryable":false}""")
             }));
         var client = new NodetoolClient(httpClient);
 
@@ -511,7 +511,7 @@ public class NodetoolClientContractTests
 
         var result = await client.GetWorkflowInterfaceAsync("wf/one");
 
-        Assert.Equal("/api/workflows/wf%2Fone/interface?version=1", requestedUri?.PathAndQuery);
+        Assert.Equal("/api/sdk/v1/workflows/wf%2Fone/interface?version=1", requestedUri?.PathAndQuery);
         Assert.Equal("str", Assert.Single(result.Inputs).Type.Type);
         Assert.Equal("hello", result.Inputs[0].Default.GetString());
         Assert.Equal("image", Assert.Single(result.Outputs).Type.Type);
@@ -565,7 +565,7 @@ public class NodetoolClientContractTests
             new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
                 Content = new StringContent(
-                    """{"code":"SDK_WORKFLOW_INTERFACE_DISABLED","detail":"SDK workflow interface v1 is disabled"}""")
+                    """{"code":"SDK_WORKFLOW_INTERFACE_DISABLED","message":"SDK workflow interface v1 is disabled","retryable":false}""")
             }));
         var client = new NodetoolClient(httpClient);
 
@@ -709,7 +709,7 @@ public class NodetoolClientContractTests
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
                 Content = new StringContent(
-                    """{"code":"UNAVAILABLE","detail":"not ready","retryable":true}""")
+                    """{"code":"UNAVAILABLE","message":"not ready","retryable":true}""")
             };
         }));
         var client = new NodetoolClient(

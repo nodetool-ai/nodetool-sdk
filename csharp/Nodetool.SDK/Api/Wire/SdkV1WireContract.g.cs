@@ -5,7 +5,7 @@ namespace Nodetool.SDK.Api.Wire;
 
 internal static class SdkV1WireContract
 {
-    internal const string BundleDigest = "b8ae7235d22782ff8c1add2280484c0df0705837003966a52dd84d2885ae95c3";
+    internal const string BundleDigest = "b9297a9cddb7778fcadbd7ef288a82761f64afe75369f54fd3ad3bcdccab9554";
     internal const string ProtocolVersion = "1";
 
     internal const string CancelModelDownloadId = "cancelModelDownload";
@@ -19,8 +19,8 @@ internal static class SdkV1WireContract
     internal const string GetNodeTypeInventoryPath = "/api/sdk/v1/node-types";
     internal const string GetWorkflowInterfaceId = "getWorkflowInterface";
     internal const string GetWorkflowInterfaceMethod = "GET";
-    internal const string GetWorkflowInterfacePath = "/api/workflows/{id}/interface";
-    internal const string GetWorkflowInterfaceFormat = "/api/workflows/{0}/interface";
+    internal const string GetWorkflowInterfacePath = "/api/sdk/v1/workflows/{id}/interface";
+    internal const string GetWorkflowInterfaceFormat = "/api/sdk/v1/workflows/{0}/interface";
     internal const string GetWorkflowInterfacesId = "getWorkflowInterfaces";
     internal const string GetWorkflowInterfacesMethod = "POST";
     internal const string GetWorkflowInterfacesPath = "/api/sdk/v1/workflow-interfaces";
@@ -90,7 +90,7 @@ internal static class SdkV1WireContract
         new(
             "getWorkflowInterface",
             "GET",
-            "/api/workflows/{id}/interface",
+            "/api/sdk/v1/workflows/{id}/interface",
             "none",
             null,
             "sdk-v1.discovery.schema.json#/$defs/WorkflowInterface",

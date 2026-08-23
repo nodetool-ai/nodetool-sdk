@@ -22,7 +22,7 @@ public sealed class SdkV1ContractBundleTests
         Assert.Equal(contractLock.NodetoolCommit, index.Commit);
         Assert.Equal(contractLock.NodetoolRelease, index.Release);
         Assert.False(string.IsNullOrWhiteSpace(contractLock.MinimumServerVersion));
-        Assert.Equal(30, index.Files.Count);
+        Assert.Equal(23, index.Files.Count);
 
         foreach (var entry in index.Files)
         {

@@ -609,7 +609,7 @@ public class NodetoolClient : INodetoolClient
                 response.StatusCode,
                 error?.Code,
                 error?.Retryable ?? false,
-                error?.Detail ??
+                error?.Message ??
                 $"NodeTool SDK request failed ({response.StatusCode}).");
         }
 

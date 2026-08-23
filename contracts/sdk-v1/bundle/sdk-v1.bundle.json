@@ -1,157 +1,122 @@
 {
-  "bundle_digest": "b8ae7235d22782ff8c1add2280484c0df0705837003966a52dd84d2885ae95c3",
+  "bundle_digest": "b9297a9cddb7778fcadbd7ef288a82761f64afe75369f54fd3ad3bcdccab9554",
   "bundle_format": 1,
-  "commit": "686a0d710eee60964284bcad751c7657d98155bf",
+  "commit": "bdf19bb57d33986fc323a8a51ac7a7d3d11c0a26",
   "files": [
     {
       "path": "docs/protocol-v1-compatibility.md",
-      "sha256": "2b732d7f33cd60edd22d3d2a5c32aa79d933c16856870baee7b4aa710347ccfb",
-      "size": 4656
-    },
-    {
-      "path": "fixtures/sdk-v1-baseline.json",
-      "sha256": "39e6e4189797488029af5a4de067f48e60c6ee74ea309a56deb174a2198f04bd",
-      "size": 4248
+      "sha256": "2ea310bcce67e8dfb829e6d057586a6c6d97ccfbd167a9f4748cb820d4da1dae",
+      "size": 4769
     },
     {
       "path": "fixtures/sdk-v1/README.md",
-      "sha256": "4fb797dec8e7be8b42917d254d45f125755fedf49c92d73ca425553423e69b59",
-      "size": 2807
+      "sha256": "a6b879a57091d0a51b659d93bab59552ec06e10d454a6c5dd7758c1ab9cf3853",
+      "size": 1915
+    },
+    {
+      "path": "fixtures/sdk-v1/execution-wire.json",
+      "sha256": "7a267ed9b2f1f3dadc5c940941e904eea80febb103541ad548387afe50945575",
+      "size": 9130
     },
     {
       "path": "fixtures/sdk-v1/http-get-capabilities.json",
-      "sha256": "39e6b4f40a7deef448ee4d1a338de7ab1f0af10166b40bf71923fd26a8846d5d",
-      "size": 4175
+      "sha256": "cb5c23f8a5a1543e6411f59d7e4de4a4af04cdedab6d832c82c1d62543d37910",
+      "size": 3984
     },
     {
       "path": "fixtures/sdk-v1/http-get-model-downloads.json",
-      "sha256": "d67be25e04eaeac8e3cb7a1d878f7e19a768463b607553aa158785eeb8a0c7cb",
-      "size": 3498
+      "sha256": "15c147d2f3bcec6ac7a8ee0e04e87f78b09e6abdce9a2554452f78fd4f688d8a",
+      "size": 3370
     },
     {
       "path": "fixtures/sdk-v1/http-get-models.json",
-      "sha256": "4c917e3584571e696f278cbec442dc186f811413c739b91700cea76632ce9381",
-      "size": 3961
+      "sha256": "62c0b34cf4b68d98f39f40f8d1bf7d1cca161233fcef4c07a92cd1af0724bf8f",
+      "size": 3719
     },
     {
       "path": "fixtures/sdk-v1/http-get-node-types.json",
-      "sha256": "5bb027a6f5f0fd2245dae252ba67c9dc272a3a3ba6492f294973a21d4e960ea7",
-      "size": 5539
+      "sha256": "ca768a97240336bdee1584c4da79e77164c515c98acd3e500300ecf57b44cb2b",
+      "size": 5436
     },
     {
       "path": "fixtures/sdk-v1/http-get-workflow-interface.json",
-      "sha256": "11d6106c4f8b74366937a8cf398de4e845e8ce0e9bbd0e0859d26eaed978d927",
-      "size": 5126
+      "sha256": "5c1663aea0592979106897e37290fa4dd3914a5c923e3fc29bbc7db61ce4413e",
+      "size": 5016
     },
     {
       "path": "fixtures/sdk-v1/http-get-workflows.json",
-      "sha256": "0ade6aec2b542dac7c0674604cad165899a00f2ebf99ef7a0d4976f2b0b02640",
-      "size": 4015
+      "sha256": "24573a43ffc5c618e4dd2a205e93fbf422f9281e50170b05aa7e2a9b871a6d26",
+      "size": 3915
     },
     {
       "path": "fixtures/sdk-v1/http-post-assets-temporary.json",
-      "sha256": "d818db3c75ac4badf15e620086cf146bf9df02ae2077efe09c6082aabb1daccc",
-      "size": 5869
+      "sha256": "517498a008fd114ea36807cfd7286116211f50a3dd193936eaccc2a00a0f7f4e",
+      "size": 5561
     },
     {
       "path": "fixtures/sdk-v1/http-post-model-downloads-cancel.json",
-      "sha256": "0a5b8354056c14e5963f19ad8ae327dc2c898b9d0f6adf1d51b60e2f12c1b55a",
-      "size": 4379
+      "sha256": "35ee3cfd0a88c364958ca530486e3268f83c7de807b27139abf1bb26596454f6",
+      "size": 4166
     },
     {
       "path": "fixtures/sdk-v1/http-post-model-downloads.json",
-      "sha256": "6917e95cded79f55103711c28b2fb62f9b2bf9620920e539d634e209808d5d95",
-      "size": 2940
+      "sha256": "1355c2dc63dd440b24a4daeba4ebdb1dbd1fd31b74862ca1753630d020aa9355",
+      "size": 2797
     },
     {
       "path": "fixtures/sdk-v1/http-post-preflight.json",
-      "sha256": "4c42ae7235456cf7eaa5a007515f700a1d95154038311f86d4478a1d10d7bb61",
-      "size": 5848
+      "sha256": "733e27b974bebfd3e501ee5c7a5f6c9465137de2086f9c082a8b64de7b87a22f",
+      "size": 5545
     },
     {
       "path": "fixtures/sdk-v1/http-post-workflow-interfaces.json",
-      "sha256": "0b04560ed1aba8f8d3164641cfb8b81a23766c5d079a9fb78a608265751a506d",
-      "size": 6296
-    },
-    {
-      "path": "fixtures/sdk-v1/ws-get-capabilities-disabled.json",
-      "sha256": "01a933364d7064e5390ac4ecd7031e7487c7e1639058a6391521f30cd7352704",
-      "size": 1231
-    },
-    {
-      "path": "fixtures/sdk-v1/ws-get-capabilities.json",
-      "sha256": "54712b0b12dc23ec05ffcd40e4b0dcdd18cbfe3672c5ee3fe343c2ef2387158d",
-      "size": 2365
-    },
-    {
-      "path": "fixtures/sdk-v1/ws-get-node-type-inventory.json",
-      "sha256": "62955f403bbeaa1b8b1baace53fc321081825076b3a5f1923519572a1d2473cb",
-      "size": 4905
-    },
-    {
-      "path": "fixtures/sdk-v1/ws-get-workflow-interface-disabled.json",
-      "sha256": "429da280049c3ecaf5ee0dc0bf0fb2b27417c1011e044525297f9a71c3581b85",
-      "size": 1607
-    },
-    {
-      "path": "fixtures/sdk-v1/ws-get-workflow-interface.json",
-      "sha256": "abe7eaa208b031703bfc3a5cefaccd628aa077b696e8404cca3c07878a541ca3",
-      "size": 2650
-    },
-    {
-      "path": "fixtures/sdk-v1/ws-get-workflow-interfaces.json",
-      "sha256": "27f895a341698fb592a9389c7b86f31abb5212ae5f900741d1cb27e4883dcca8",
-      "size": 3350
-    },
-    {
-      "path": "fixtures/sdk-v1/ws-list-workflow-summaries.json",
-      "sha256": "1953accc1a17442b7a5e76e16cbbe60dd2fa13b36ac8a1083894e88abd5372f3",
-      "size": 2403
-    },
-    {
-      "path": "fixtures/sdk-v1/ws-preflight-workflow.json",
-      "sha256": "6a8a6fc30ec253ee6bc49b28dfbcdd0eb926eda191070edab03ae91c2d51ae8a",
-      "size": 1922
+      "sha256": "4b43733160d1ea2f95e538d717e02b95dd4df3cb951824fdc4351106e1b1e2f7",
+      "size": 6189
     },
     {
       "path": "schema/sdk-v1.asyncapi.implemented.json",
-      "sha256": "184538a5b8a1e352314cab952eac9726051b3123969f3bf3ba9f14899ac6c54b",
-      "size": 3301
+      "sha256": "395fde319c64f7e827adaf52c3807890eedea92aea2e9bc9707af04c5352cb58",
+      "size": 1907
     },
     {
       "path": "schema/sdk-v1.asyncapi.json",
-      "sha256": "ae9450d4c080d002d5701dfd9a1fe6148708e5b1f054444d55de18053b8367ce",
-      "size": 3927
+      "sha256": "395fde319c64f7e827adaf52c3807890eedea92aea2e9bc9707af04c5352cb58",
+      "size": 1907
     },
     {
       "path": "schema/sdk-v1.discovery.schema.json",
-      "sha256": "2e13e3b2c70c7fd96a2014fce6b8db1b79b17e279221913576a972a10abb9194",
-      "size": 64300
+      "sha256": "f121c65742848fc411de2b40b98b3661cee4bb7402f246038179b853d782189b",
+      "size": 29683
+    },
+    {
+      "path": "schema/sdk-v1.execution.schema.json",
+      "sha256": "fdbbcb892655ee62aa768f0601b850569194ed620cb7bfb5e3aba16af0feb42a",
+      "size": 72071
     },
     {
       "path": "schema/sdk-v1.lifecycle.schema.json",
-      "sha256": "f45a929adf96b3d9a5889c21bc94b80c9d32188510f8d95c75d97bba26283de1",
-      "size": 753622
+      "sha256": "a22c7eb9dfc193bcc123034f2006880e12960ef8fbe7c6e3c65578d12ae01672",
+      "size": 26840
     },
     {
       "path": "schema/sdk-v1.manifest.json",
-      "sha256": "b9c6f1a6843f01f8b81d4b4eb9d5548ecc088f9c1252aaa939874213775a1bb1",
-      "size": 2034
+      "sha256": "3435192be47a26259c061734aa4ffe8181d7d56cd4ef335fd56544d1ba17f604",
+      "size": 2270
     },
     {
       "path": "schema/sdk-v1.openapi.implemented.json",
-      "sha256": "549353fe539cd74e4a37c57fdfb007f68df0788e196ff514973222786b4c1a5e",
-      "size": 19794
+      "sha256": "8ffca265fd4064f951e7d550acc9dabb2e0c6b909f141472468fc0558ed04d29",
+      "size": 20753
     },
     {
       "path": "schema/sdk-v1.openapi.json",
-      "sha256": "b126b0bc030397ab12c49784563480c235a23e9a8ca93f9b8dc6ee2be132f0f2",
-      "size": 24368
+      "sha256": "8ffca265fd4064f951e7d550acc9dabb2e0c6b909f141472468fc0558ed04d29",
+      "size": 20753
     },
     {
       "path": "schema/sdk-v1.operations.json",
-      "sha256": "b405b04a937b6017d900d0f82d6520fc25f321e4c396ff2afd118d061e89bfd4",
-      "size": 20078
+      "sha256": "8a8e2138c1c2476bad0050cb55777aa2aa5d08f8943bae9c4f8bfe46d9eea7ae",
+      "size": 19366
     }
   ],
   "generated_from": "@nodetool-ai/protocol",

@@ -37,7 +37,7 @@ public sealed class SdkV1WireContractTests
 
         Assert.Equal("1", SdkV1WireContract.ProtocolVersion);
         Assert.Equal(
-            "b8ae7235d22782ff8c1add2280484c0df0705837003966a52dd84d2885ae95c3",
+            "b9297a9cddb7778fcadbd7ef288a82761f64afe75369f54fd3ad3bcdccab9554",
             SdkV1WireContract.BundleDigest);
         Assert.Equal(11, actual.Length);
         Assert.Equal(expected.Length, actual.Length);

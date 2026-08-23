@@ -10,8 +10,8 @@
     }
   },
   "info": {
-    "description": "Draft HTTP contract for the feature-flagged NodeTool SDK v1 discovery profile.",
-    "title": "NodeTool SDK discovery API",
+    "description": "HTTP contract for NodeTool SDK v1 discovery and lifecycle operations.",
+    "title": "NodeTool SDK HTTP API",
     "version": "1"
   },
   "openapi": "3.1.0",
@@ -82,6 +82,11 @@
             "description": "SDK lifecycle is unavailable"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "Upload one transient workflow input without asset autosave"
       }
     },
@@ -110,166 +115,13 @@
             "description": "Capabilities are unavailable"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
         "summary": "Get public SDK capabilities"
-      }
-    },
-    "/api/sdk/v1/jobs": {
-      "post": {
-        "operationId": "submitJob",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "./sdk-v1.lifecycle.schema.json#/$defs/SubmitJobRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./sdk-v1.lifecycle.schema.json#/$defs/SubmitJobResponse"
-                }
-              }
-            },
-            "description": "Persisted job acknowledgement"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./sdk-v1.discovery.schema.json#/$defs/HttpError"
-                }
-              }
-            },
-            "description": "Invalid submission"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./sdk-v1.discovery.schema.json#/$defs/HttpError"
-                }
-              }
-            },
-            "description": "Idempotency or workflow revision conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./sdk-v1.discovery.schema.json#/$defs/HttpError"
-                }
-              }
-            },
-            "description": "Preflight failed"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./sdk-v1.discovery.schema.json#/$defs/HttpError"
-                }
-              }
-            },
-            "description": "Admission or rate limit exceeded"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./sdk-v1.discovery.schema.json#/$defs/HttpError"
-                }
-              }
-            },
-            "description": "Execution is unavailable"
-          }
-        },
-        "summary": "Submit one idempotent workflow job",
-        "x-nodetool-implementation": "planned"
-      }
-    },
-    "/api/sdk/v1/jobs/{job_id}": {
-      "get": {
-        "operationId": "getJobSnapshot",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "job_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./sdk-v1.lifecycle.schema.json#/$defs/JobSnapshot"
-                }
-              }
-            },
-            "description": "Authoritative job snapshot"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./sdk-v1.discovery.schema.json#/$defs/HttpError"
-                }
-              }
-            },
-            "description": "Job not found, inaccessible, or expired"
-          }
-        },
-        "summary": "Get an authoritative job snapshot",
-        "x-nodetool-implementation": "planned"
-      }
-    },
-    "/api/sdk/v1/jobs/{job_id}/cancel": {
-      "post": {
-        "operationId": "cancelJob",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "job_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./sdk-v1.lifecycle.schema.json#/$defs/CancelJobResponse"
-                }
-              }
-            },
-            "description": "Cancellation acknowledgement or existing terminal state"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./sdk-v1.discovery.schema.json#/$defs/HttpError"
-                }
-              }
-            },
-            "description": "Job not found, inaccessible, or expired"
-          }
-        },
-        "summary": "Request idempotent job cancellation",
-        "x-nodetool-implementation": "planned"
       }
     },
     "/api/sdk/v1/model-downloads": {
@@ -325,6 +177,11 @@
             "description": "Requested execution scope is not available"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "List model downloads"
       },
       "post": {
@@ -371,6 +228,11 @@
             "description": "Requested model download is not available"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "Start or retry a model download"
       }
     },
@@ -419,6 +281,11 @@
             "description": "Download operation was not found"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "Cancel a model download"
       }
     },
@@ -517,6 +384,12 @@
             "description": "Model catalog is unavailable"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
         "summary": "List execution-compatible models"
       }
     },
@@ -573,6 +446,12 @@
             "description": "SDK discovery is disabled"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
         "summary": "List node types used by the loaded registry"
       }
     },
@@ -631,6 +510,11 @@
             "description": "Requested preflight level is unavailable"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "Preflight a workflow without starting paid work"
       }
     },
@@ -679,6 +563,12 @@
             "description": "SDK discovery is disabled"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
         "summary": "Get up to 100 workflow interfaces"
       }
     },
@@ -735,10 +625,16 @@
             "description": "SDK discovery is disabled"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
         "summary": "List compact workflow summaries"
       }
     },
-    "/api/workflows/{id}/interface": {
+    "/api/sdk/v1/workflows/{id}/interface": {
       "get": {
         "operationId": "getWorkflowInterface",
         "parameters": [
@@ -813,16 +709,16 @@
             "description": "SDK discovery is disabled"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
         "summary": "Get one graph-derived workflow interface"
       }
     }
   },
-  "security": [
-    {
-      "bearerAuth": []
-    },
-    {}
-  ],
   "servers": [
     {
       "description": "Local NodeTool server",

@@ -149,8 +149,8 @@ internal sealed class ApiErrorResponse
     [JsonPropertyName("code")]
     public string? Code { get; set; }
 
-    [JsonPropertyName("detail")]
-    public string? Detail { get; set; }
+    [JsonPropertyName("message")]
+    public string? Message { get; set; }
 
     [JsonPropertyName("retryable")]
     public bool Retryable { get; set; }
