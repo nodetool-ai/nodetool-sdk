@@ -102,7 +102,38 @@ Further adapter details: [`csharp/Nodetool.SDK.VL/README.md`](../csharp/Nodetool
 
 ## Development from source
 
-If you are working in this repository rather than installing from NuGet, build the VL assemblies from `csharp/`:
+Do not add an individual DLL as a dependency to your patch. In particular,
+`Nodetool.SDK.dll` is the host-neutral C# SDK and does not register vvvv's
+dynamic node factories. The source package document supplies the vvvv adapter,
+its supporting assemblies, and the `Nodetool`, `Nodetool.Nodes`, and
+`Nodetool.Workflows` factory dependencies together.
+
+If you are working in this repository rather than installing from NuGet:
+
+1. Build the adapter into the location referenced by the source package:
+
+```powershell
+dotnet build .\csharp\Nodetool.SDK.VL\Nodetool.SDK.VL.csproj -c Release
+```
+
+2. Add this **document** as a dependency to your vvvv patch:
+
+```text
+<repository>\vvvv\VL.Nodetool.vl
+```
+
+For this checkout the full path is:
+
+```text
+M:\P\NODETOOL\____REPOS____\nodetool-sdk\vvvv\VL.Nodetool.vl
+```
+
+Restart vvvv after rebuilding because this is a binary-reference workflow.
+The general repository verification command below writes to the isolated
+`csharp\_vvvv_builds` directory by default; that output is for verification and
+is not what the source `VL.Nodetool.vl` document loads.
+
+To run the complete repository verification from `csharp/`:
 
 ```powershell
 .\regen-and-verify.ps1 -IncludeVL -SkipGeneration -SkipGitDiff

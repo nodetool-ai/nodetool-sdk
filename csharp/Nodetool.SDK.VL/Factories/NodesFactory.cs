@@ -25,18 +25,20 @@ namespace Nodetool.SDK.VL.Factories
         private static NodeBuilding.FactoryImpl? _factoryImpl = null;
         private static IVLNodeDescriptionFactory? _factoryOwner;
         private static readonly object _lock = new object();
-        // Matches the HTTP client's own timeout; a cold server (first metadata
-        // build, Python bridge spawn) legitimately needs more than 10 seconds.
         private static readonly TimeSpan DiscoveryTimeout = TimeSpan.FromSeconds(30);
-        // Full metadata can be several megabytes. The first factory must not
-        // publish an empty snapshot merely because a healthy server needs more
-        // than five seconds to serialize and transfer it.
-        private static readonly TimeSpan InitialSnapshotGrace =
-            DiscoveryTimeout + TimeSpan.FromSeconds(1);
         private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan RefreshDebounce = TimeSpan.FromMilliseconds(250);
         private static readonly ISubject<object> FactoryInvalidated =
             Subject.Synchronize(new Subject<object>());
+        private static readonly Lazy<DynamicNodeDescriptionFactory>
+            DynamicFactory = new(() =>
+            {
+                var factory = new DynamicNodeDescriptionFactory(
+                    "Nodetool.Nodes",
+                    owner => GetFactory(owner).Nodes);
+                factory.EnsureInitialized();
+                return factory;
+            });
         private static CancellationTokenSource _refreshCancellation = new();
         private static Task? _refreshTask;
         private static long _refreshRequestVersion;
@@ -62,6 +64,9 @@ namespace Nodetool.SDK.VL.Factories
             lock (_lock)
                 _synchronizationContext = synchronizationContext;
         }
+
+        public static IVLNodeDescriptionFactory GetDynamicFactory() =>
+            DynamicFactory.Value;
 
         public static void RequestRefresh()
         {
@@ -141,8 +146,7 @@ namespace Nodetool.SDK.VL.Factories
                     ImmutableArray<IVLNodeDescription>.Empty,
                     FactoryInvalidated);
             }
-            
-            Task? initialRefreshTask = null;
+
             lock (_lock)
             {
                 _factoryWasRequested = true;
@@ -158,25 +162,7 @@ namespace Nodetool.SDK.VL.Factories
                 }
 
                 if (!_hasSuccessfulSnapshot)
-                {
                     QueueRefreshLocked();
-                    initialRefreshTask = _refreshTask;
-                }
-            }
-
-            // Existing VL documents resolve factory nodes during their first compilation.
-            // Give a fast local server a short grace period to provide that initial snapshot,
-            // while keeping offline startup bounded far below the old 30-second wait.
-            if (initialRefreshTask != null)
-            {
-                try
-                {
-                    initialRefreshTask.Wait(InitialSnapshotGrace);
-                }
-                catch (AggregateException ex)
-                {
-                    VlLog.Error($"NodesFactory: initial refresh failed: {VlLog.SafeError(ex.GetBaseException())}");
-                }
             }
 
             lock (_lock)
@@ -194,47 +180,47 @@ namespace Nodetool.SDK.VL.Factories
         {
             try
             {
-                    var allDescriptions = new List<IVLNodeDescription>();
-                    var usedNodeNames = new HashSet<string>();
-                    var nameCounters = new Dictionary<string, int>();
-                    int successfullyProcessedCount = 0;
-                    int failedToProcessCount = 0;
-                    var excludedCounts = new Dictionary<
-                        VlNodeMenuExclusion,
-                        int>();
+                var allDescriptions = new List<IVLNodeDescription>();
+                var usedNodeNames = new HashSet<string>();
+                var nameCounters = new Dictionary<string, int>();
+                int successfullyProcessedCount = 0;
+                int failedToProcessCount = 0;
+                var excludedCounts = new Dictionary<
+                    VlNodeMenuExclusion,
+                    int>();
 
-                    // Process each node definition from the metadata
-                    foreach (var nodeMetadata in _fetchedNodes)
+                // Process each node definition from the metadata
+                foreach (var nodeMetadata in _fetchedNodes)
+                {
+                    if (nodeMetadata == null)
                     {
-                        if (nodeMetadata == null)
-                        {
-                            failedToProcessCount++;
-                            continue;
-                        }
+                        failedToProcessCount++;
+                        continue;
+                    }
 
-                        if (!VlNodeMenuFilter.ShouldPublish(
-                            nodeMetadata,
-                            _showAllNodes,
-                            out var exclusion))
-                        {
-                            excludedCounts[exclusion] =
-                                excludedCounts.GetValueOrDefault(exclusion) + 1;
-                            continue;
-                        }
+                    if (!VlNodeMenuFilter.ShouldPublish(
+                        nodeMetadata,
+                        _showAllNodes,
+                        out var exclusion))
+                    {
+                        excludedCounts[exclusion] =
+                            excludedCounts.GetValueOrDefault(exclusion) + 1;
+                        continue;
+                    }
 
-                        try
-                        {
-                            // Generate unique VL node name
-                            string vlNodeName = GenerateUniqueNodeName(nodeMetadata, usedNodeNames, nameCounters);
-                            usedNodeNames.Add(vlNodeName);
+                    try
+                    {
+                        // Generate unique VL node name
+                        string vlNodeName = GenerateUniqueNodeName(nodeMetadata, usedNodeNames, nameCounters);
+                        usedNodeNames.Add(vlNodeName);
 
-                                                    // Create VL node description using vlSelfFactory.NewNodeDescription pattern for proper tooltips
+                        // Create VL node description using vlSelfFactory.NewNodeDescription pattern for proper tooltips
                         try
                         {
                             var category = VlNodeMenuCategory.For(nodeMetadata);
                             var summary = TextCleanup.StripTrailingPeriodsPerLine(
                                 nodeMetadata.Description ?? nodeMetadata.Title ?? $"Nodetool {nodeMetadata.NodeType}");
-                            
+
                             var nodeDesc = vlSelfFactory?.NewNodeDescription(
                                 name: vlNodeName,
                                 category: category,
@@ -243,7 +229,7 @@ namespace Nodetool.SDK.VL.Factories
                                 {
                                     // Create input pins with documentation
                                     var inputPins = new List<IVLPinDescription>();
-                                    
+
                                     // Add run pin with documentation
                                     inputPins.Add(bc.Pin("Run", typeof(bool), false,
                                         "⚡ Run node",
@@ -275,7 +261,7 @@ namespace Nodetool.SDK.VL.Factories
                                         + "- the node finishes the current run, then reruns once.\n\n"
                                         + "Tip: enable this for interactive tweaking (sliders/knobs). Leave it off for expensive or non-cancellable nodes.",
                                         isVisible: ExecutionPinVisibility.IsInputVisible("RestartOnChange")));
-                                    
+
                                     inputPins.Add(new VlPinDescription("ExecutionTimeoutSeconds", typeof(int), 0,
                                         "Execution timeout override",
                                         "Maximum duration of this node run in seconds. Use 0 to inherit the default from the Nodetool Connect node.",
@@ -291,14 +277,14 @@ namespace Nodetool.SDK.VL.Factories
                                             var initial = VlValueConversion.ConvertOrFallback(property.Default, targetType, defaultValue);
                                             var pinSummary = TextCleanup.StripTrailingPeriod(property.Description ?? property.Title ?? property.Name);
                                             var pinRemarks = BuildPinRemarks(property);
-                                            
+
                                             inputPins.Add(bc.Pin(property.Name, targetType, initial, pinSummary, pinRemarks));
                                         }
                                     }
 
                                     // Create output pins with documentation
                                     var outputPins = new List<IVLPinDescription>();
-                                    
+
                                     // Add node-specific output pins with documentation
                                     if (nodeMetadata.Outputs != null)
                                     {
@@ -307,7 +293,7 @@ namespace Nodetool.SDK.VL.Factories
                                             var (vlType, defaultValue) = MapNodeType(output.Type);
                                             var pinSummary = $"📤 {output.Name}";
                                             var pinRemarks = BuildOutputRemarks(output);
-                                            
+
                                             outputPins.Add(bc.Pin(output.Name, vlType ?? typeof(string), defaultValue, pinSummary, pinRemarks));
                                         }
                                     }
@@ -322,10 +308,10 @@ namespace Nodetool.SDK.VL.Factories
                                             $"Realtime audio source for {audioPin.Output.Name}",
                                             "Connect to VL.Audio's AudioSourceToAudioSignal node."));
                                     }
-                                    
+
                                     // Add standard status outputs with documentation
                                     outputPins.Add(bc.Pin("IsRunning", typeof(bool), false,
-                                        "⏳ Execution status", 
+                                        "⏳ Execution status",
                                         "True while the node is processing, false when complete or idle"));
                                     outputPins.Add(bc.Pin("On Update", typeof(bool), false,
                                         "⚡ On Update",
@@ -341,7 +327,7 @@ namespace Nodetool.SDK.VL.Factories
                                         isVisible: ExecutionPinVisibility.IsOutputVisible(
                                             "Execution Time")));
                                     outputPins.Add(new VlPinDescription("Error", typeof(string), "",
-                                        "❌ Error message", 
+                                        "❌ Error message",
                                         "Contains error details if execution fails, empty string if successful",
                                         isVisible: ExecutionPinVisibility.IsOutputVisible("Error")));
                                     outputPins.Add(new VlPinDescription("Debug", typeof(string), "",
@@ -351,7 +337,7 @@ namespace Nodetool.SDK.VL.Factories
 
                                     // Build comprehensive node documentation
                                     var nodeRemarks = BuildNodeRemarks(nodeMetadata);
-                                    
+
                                     return bc.Node(
                                         inputs: inputPins,
                                         outputs: outputPins,
@@ -361,7 +347,7 @@ namespace Nodetool.SDK.VL.Factories
                                     );
                                 }
                             );
-                            
+
                             if (nodeDesc != null)
                             {
                                 allDescriptions.Add(nodeDesc);
@@ -373,80 +359,80 @@ namespace Nodetool.SDK.VL.Factories
                                 VlLog.Error($"NodesFactory: vlSelfFactory returned null for '{nodeMetadata.NodeType}'");
                             }
                         }
-                            catch (Exception ex)
-                            {
-                                failedToProcessCount++;
-                                VlLog.Error($"NodesFactory: error creating VL node '{nodeMetadata.NodeType}': {VlLog.SafeError(ex)}");
-                            }
-                        }
                         catch (Exception ex)
                         {
                             failedToProcessCount++;
-                            VlLog.Error($"NodesFactory: error processing node '{nodeMetadata.NodeType}': {VlLog.SafeError(ex)}");
-                        }
-                    }
-
-                    var excludedCount = excludedCounts.Values.Sum();
-                    var excludedSummary = excludedCount == 0
-                        ? "none"
-                        : string.Join(
-                            ", ",
-                            excludedCounts
-                                .OrderBy(entry => entry.Key)
-                                .Select(entry =>
-                                    $"{entry.Key}: {entry.Value}"));
-                    _processingSummary =
-                        $"Published {successfullyProcessedCount} nodes " +
-                        $"(Excluded: {excludedCount} [{excludedSummary}], " +
-                        $"Failed: {failedToProcessCount}) from " +
-                        $"{_fetchedNodes.Count} total definitions.";
-                    _publishedNodeCount = successfullyProcessedCount;
-                    VlLog.Debug(_processingSummary);
-
-                    // Add diagnostic status node
-                    try
-                    {
-                        var statusNode = vlSelfFactory?.NewNodeDescription(
-                            name: "NodesAPIStatus",
-                            category: "Nodetool Nodes.Status",
-                            fragmented: false,
-                            bc =>
-                            {
-                                var statusPin = bc.Pin("Status", typeof(string));
-                                var summaryPin = bc.Pin("ProcessingSummary", typeof(string));
-                                var nodeCountPin = bc.Pin("NodeCount", typeof(int));
-
-                                return bc.Node(
-                                    inputs: Enumerable.Empty<IVLPinDescription>(),
-                                    outputs: new IVLPinDescription[] { statusPin, summaryPin, nodeCountPin },
-                                    newNode: ibc => ibc.Node(
-                                        inputs: Enumerable.Empty<IVLPin>(),
-                                        outputs: new IVLPin[] {
-                                            ibc.Output<string>(() => _apiStatusMessage),
-                                            ibc.Output<string>(() => _processingSummary),
-                                            ibc.Output<int>(() => _publishedNodeCount)
-                                        }
-                                    )
-                                );
-                            }
-                        );
-                        
-                        if (statusNode != null)
-                        {
-                            allDescriptions.Add(statusNode);
-                        }
-                        else
-                        {
-                            VlLog.Error("NodesFactory: failed to create NodesAPIStatus node (vlSelfFactory returned null)");
+                            VlLog.Error($"NodesFactory: error creating VL node '{nodeMetadata.NodeType}': {VlLog.SafeError(ex)}");
                         }
                     }
                     catch (Exception ex)
                     {
-                        VlLog.Error($"NodesFactory: error creating NodesAPIStatus node: {VlLog.SafeError(ex)}");
+                        failedToProcessCount++;
+                        VlLog.Error($"NodesFactory: error processing node '{nodeMetadata.NodeType}': {VlLog.SafeError(ex)}");
                     }
+                }
 
-                    // Note: diagnostics nodes (Connect/ConnectionStatus) are provided by DiagnosticsNodeFactory.
-                    // Avoid duplicating them here to prevent duplicate node descriptions under the same category/name.
+                var excludedCount = excludedCounts.Values.Sum();
+                var excludedSummary = excludedCount == 0
+                    ? "none"
+                    : string.Join(
+                        ", ",
+                        excludedCounts
+                            .OrderBy(entry => entry.Key)
+                            .Select(entry =>
+                                $"{entry.Key}: {entry.Value}"));
+                _processingSummary =
+                    $"Published {successfullyProcessedCount} nodes " +
+                    $"(Excluded: {excludedCount} [{excludedSummary}], " +
+                    $"Failed: {failedToProcessCount}) from " +
+                    $"{_fetchedNodes.Count} total definitions.";
+                _publishedNodeCount = successfullyProcessedCount;
+                VlLog.Debug(_processingSummary);
+
+                // Add diagnostic status node
+                try
+                {
+                    var statusNode = vlSelfFactory?.NewNodeDescription(
+                        name: "NodesAPIStatus",
+                        category: "Nodetool Nodes.Status",
+                        fragmented: false,
+                        bc =>
+                        {
+                            var statusPin = bc.Pin("Status", typeof(string));
+                            var summaryPin = bc.Pin("ProcessingSummary", typeof(string));
+                            var nodeCountPin = bc.Pin("NodeCount", typeof(int));
+
+                            return bc.Node(
+                                inputs: Enumerable.Empty<IVLPinDescription>(),
+                                outputs: new IVLPinDescription[] { statusPin, summaryPin, nodeCountPin },
+                                newNode: ibc => ibc.Node(
+                                    inputs: Enumerable.Empty<IVLPin>(),
+                                    outputs: new IVLPin[] {
+                                            ibc.Output<string>(() => _apiStatusMessage),
+                                            ibc.Output<string>(() => _processingSummary),
+                                            ibc.Output<int>(() => _publishedNodeCount)
+                                    }
+                                )
+                            );
+                        }
+                    );
+
+                    if (statusNode != null)
+                    {
+                        allDescriptions.Add(statusNode);
+                    }
+                    else
+                    {
+                        VlLog.Error("NodesFactory: failed to create NodesAPIStatus node (vlSelfFactory returned null)");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    VlLog.Error($"NodesFactory: error creating NodesAPIStatus node: {VlLog.SafeError(ex)}");
+                }
+
+                // Note: diagnostics nodes (Connect/ConnectionStatus) are provided by DiagnosticsNodeFactory.
+                // Avoid duplicating them here to prevent duplicate node descriptions under the same category/name.
 
                 var factory = NodeBuilding.NewFactoryImpl(
                     ImmutableArray.CreateRange(allDescriptions),
@@ -597,15 +583,16 @@ namespace Nodetool.SDK.VL.Factories
         private static async Task<ImmutableList<NodeMetadataResponse>> FetchNodeMetadataAsync(
             CancellationToken cancellationToken)
         {
-            var apiBase = NodeToolClientProvider.CurrentApiBaseUrl?.ToString().TrimEnd('/')
-                          ?? NodetoolConstants.Defaults.BaseUrl;
+            var apiBase = NodeToolClientProvider.DiscoveryApiBaseUrl
+                .ToString()
+                .TrimEnd('/');
             VlLog.Debug($"NodesFactory: Target URL: {apiBase}{NodetoolConstants.Endpoints.NodesMetadata}");
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(DiscoveryTimeout);
             VlLog.Debug("NodesFactory: fetching node metadata...");
             var client = await NodeToolClientProvider
-                .GetApiClientAsync(timeout.Token)
+                .GetDiscoveryApiClientAsync(timeout.Token)
                 .ConfigureAwait(false);
             VlModelCatalogService.RefreshInBackground(
                 force: false,
@@ -622,6 +609,8 @@ namespace Nodetool.SDK.VL.Factories
             {
                 try
                 {
+                    if (DynamicFactory.IsValueCreated)
+                        DynamicFactory.Value.Refresh();
                     FactoryInvalidated.OnNext(new object());
                 }
                 catch (Exception ex)
@@ -658,7 +647,7 @@ namespace Nodetool.SDK.VL.Factories
             var hasStaleNodes = _fetchedNodes.Count > 0;
             string errorCategory = "Unknown";
             string userGuidance = "";
-            
+
             // Categorize the error and provide specific guidance
             switch (ex)
             {
@@ -667,25 +656,25 @@ namespace Nodetool.SDK.VL.Factories
                     _apiStatusMessage = $"🔌 API Connection Error: Cannot reach Nodetool API at {NodetoolConstants.Defaults.BaseUrl}";
                     userGuidance = GetNetworkErrorGuidance();
                     break;
-                    
+
                 case OperationCanceledException:
                     errorCategory = "Request Timeout";
                     _apiStatusMessage = $"API Timeout: Nodetool API did not respond within {DiscoveryTimeout.TotalSeconds:0} seconds";
                     userGuidance = GetTimeoutErrorGuidance();
                     break;
-                    
+
                 case System.Net.Sockets.SocketException:
                     errorCategory = "Network Connection Failed";
                     _apiStatusMessage = $"🔌 Network Error: Cannot establish connection to Nodetool API";
                     userGuidance = GetNetworkErrorGuidance();
                     break;
-                    
+
                 case System.Net.WebException webEx:
                     errorCategory = "Web Request Failed";
                     _apiStatusMessage = $"🌐 Web Error: {VlLog.SafeError(webEx)}";
                     userGuidance = GetNetworkErrorGuidance();
                     break;
-                    
+
                 default:
                     errorCategory = "API Error";
                     _apiStatusMessage = $"❌ Unexpected Error: {VlLog.SafeError(ex)}";
@@ -732,7 +721,7 @@ namespace Nodetool.SDK.VL.Factories
                 VlLog.Debug("===========================================================");
                 VlLog.Debug("");
             }
-            
+
         }
 
         /// <summary>
@@ -766,20 +755,20 @@ namespace Nodetool.SDK.VL.Factories
         {
             // Use the node type as base name (e.g., "nodetool.constant.Float" -> "Float")
             var baseName = nodeMetadata.NodeType?.Split('.').LastOrDefault() ?? "UnknownNode";
-            
+
             // Clean up the name for VL (remove special characters)
             baseName = baseName.Replace("_", "").Replace("-", "");
-            
+
             // Ensure uniqueness
             string candidateName = baseName;
             int counter = 1;
-            
+
             while (usedNames.Contains(candidateName))
             {
                 counter++;
                 candidateName = $"{baseName}{counter}";
             }
-            
+
             return candidateName;
         }
 
@@ -797,10 +786,10 @@ namespace Nodetool.SDK.VL.Factories
         private static string BuildPinRemarks(NodeProperty property)
         {
             var parts = new List<string>();
-            
+
             if (property.Type?.Type != null)
                 parts.Add($"Type: {property.Type.Type}");
-                
+
             if (property.Min != null || property.Max != null)
             {
                 if (property.Min != null && property.Max != null)
@@ -810,34 +799,34 @@ namespace Nodetool.SDK.VL.Factories
                 else
                     parts.Add($"Max: {property.Max}");
             }
-            
+
             if (property.Default != null)
                 parts.Add($"Default: {property.Default}");
-                
+
             if (property.Type?.Optional == true)
                 parts.Add("(Optional)");
 
             if (VlTypeMapping.UsesObjectFallback(property.Type))
                 parts.Add("VL fallback: Object");
-                
+
             return string.Join(" | ", parts);
         }
-        
+
         /// <summary>
         /// Build documentation for output pins
         /// </summary>
         private static string BuildOutputRemarks(NodeOutput output)
         {
             var parts = new List<string>();
-            
+
             if (output.Type?.Type != null)
                 parts.Add($"Type: {output.Type.Type}");
-                
+
             parts.Add("Node output");
-            
+
             return string.Join(" | ", parts);
         }
-        
+
         /// <summary>
         /// Build comprehensive node documentation
         /// </summary>

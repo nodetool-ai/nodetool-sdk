@@ -38,17 +38,21 @@ nuget install VL.Nodetool -Version 0.1.6
 
 ### vvvv gamma: how to reference this
 
-In vvvv gamma, reference either:
+Use the `VL.Nodetool` package document, not an individual managed DLL:
 
-- `Nodetool.SDK.VL.csproj` directly (good for development),
-- the built DLLs directly, or
-- `nuget install VL.Nodetool`.
+- installed package: `nuget install VL.Nodetool -Version 0.1.6`, or
+- source checkout: build `Nodetool.SDK.VL.csproj` in Release and add
+  `vvvv\VL.Nodetool.vl` as a document dependency.
 
-DLLs:
+`Nodetool.SDK.dll` is intentionally host-neutral. Referencing it directly does
+not load the vvvv adapter or declare the dynamic node-factory dependencies, so
+no Connect, workflow, or individual-node entries will appear. The
+`VL.Nodetool.vl` document loads `Nodetool.SDK.VL.dll`, `Nodetool.SDK.dll`, and
+`Nodetool.Types.dll` together and declares all three factories.
 
-- `nodetool-sdk\csharp\Nodetool.SDK.VL\bin\Release\net8.0\Nodetool.SDK.VL.dll`
-- `nodetool-sdk\csharp\Nodetool.SDK.VL\bin\Release\net8.0\Nodetool.SDK.dll`
-- `nodetool-sdk\csharp\Nodetool.SDK.VL\bin\Release\net8.0\Nodetool.Types.dll`
+The source document uses binary references under
+`csharp\Nodetool.SDK.VL\bin\Release\net8.0`, so restart vvvv after rebuilding.
+See `vvvv/README.md` for exact development commands.
 
 ### Connect node
 
@@ -104,14 +108,18 @@ Connection recovery:
 Workflow discovery transport:
 
 - HTTP remains the default bootstrap transport, so loading the package does not require an open execution socket.
+- Node and workflow factories publish their loading/status entries immediately;
+  discovery completes in the background and invalidates the node browser when
+  the new snapshot is ready. A slow or unavailable server therefore does not
+  block the vvvv compiler thread.
 - `LoadNodes` and `LoadWorkflows` default to enabled. Disable either catalog to
   keep its generated entries out of the vvvv node browser; the Connect and
   diagnostic nodes remain available.
 - Pulse `RefreshDiscovery` to refresh both enabled catalogs and republish
   changed node descriptions without restarting vvvv.
-- When the socket connects, both enabled catalogs request a refresh regardless
-  of whether workflow discovery uses HTTP or WebSocket. A later disconnect
-  keeps the last successful workflow nodes available.
+- When the execution socket connects, both enabled HTTP catalogs request a
+  refresh. A later disconnect keeps the last successful workflow nodes
+  available.
 - Connection changes retain the last workflow factory while the replacement is fetched. A single empty discovery response is treated as provisional and must be confirmed before existing workflow nodes are removed.
 
 Model pins:
@@ -144,7 +152,7 @@ Media transport:
   and avoids database/thumbnail work; disable it only to add the upload to the
   persistent NodeTool asset library. MIME type is inferred from the extension,
   with a hidden `ContentType` override for uncommon formats.
-- Completed audio and video outputs are materialized asynchronously into the shared SDK cache and exposed as vvvv-native `Path` values (`Spread<Path>` for lists). Other file-backed outputs remain typed SDK asset references so their asset metadata stays available.
+- Completed audio and video outputs are materialized asynchronously into the shared SDK cache and exposed as vvvv-native `Path` values (`Spread<Path>` for lists). Failed materialization retries with bounded exponential backoff instead of retrying on every frame. Other file-backed outputs remain typed SDK asset references so their asset metadata stays available.
 - Individual NodeTool image and text-reference pins remain typed references where the node metadata identifies those types. Namespaced `type_name` values retain their native shape.
 - Image pins use `SKImage`. A workflow node owns images it produces and disposes them when replaced or when the node is disposed; downstream patches should treat output images as borrowed and must not dispose them. Input images remain owned by the caller.
 - NodeTool list metadata maps to immutable VL-native `Spread<T>` pins. Spreads are converted to transport arrays only while preparing execution parameters.
@@ -188,7 +196,8 @@ one-time allocation occurs when the callback block shape changes.
 
 ### Workflow nodes
 
-Generated from the authoritative workflow-interface v1 contract, over compact HTTP by default or correlated WebSocket RPC when enabled on the Connect node.
+Generated from the authoritative workflow-interface v1 contract over compact
+HTTP. Workflow execution and streaming continue over MessagePack WebSocket.
 
 Generated workflow and individual-node execution inputs are consistently
 named `Run`. The pin fires on a rising edge; `AutoRun` remains the separate
@@ -203,7 +212,8 @@ Discovery diagnostics:
 
 - `Nodetool Workflows -> WorkflowAPIStatus` reports the last successful UTC refresh, server version, authoritative interface source, workflow count, and last discovery error.
 - Pulse `Refresh` to request another compact discovery pass. Unchanged interfaces are reused by workflow revision, node-registry revision, and interface etag.
-- When workflow pins change during a live vvvv session, discovery retains the old node and publishes the new interface beside it with a short deterministic suffix. Replace the stale node with that newly discovered version. A fresh vvvv session gives the current interface its ordinary unsuffixed name again.
+- When workflow pins change during a live vvvv session, discovery retains the old node while a live patch still uses it and publishes the new interface beside it with a short deterministic suffix. Replace the stale node with that newly discovered version. The old description retires after its last instance is disposed and a short recompilation grace period has elapsed; a fresh vvvv session gives the current interface its ordinary unsuffixed name again.
+- A duplicate workflow input or output name no longer hides the whole workflow. NodeTool addresses those pins by one shared public key, so VL exposes the first declaration as one shared pin and adds an interface note to the node help. Give the pins distinct names in NodeTool when they need independent values.
 - If a refresh fails after a successful load, the existing workflow nodes stay available and `Status` reports that their metadata is stale.
 
 vvvv logging under the `VL.Nodetool` category is intentionally restrained. A healthy AppHost emits one

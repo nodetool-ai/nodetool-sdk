@@ -149,7 +149,7 @@ internal sealed class HdeModelManagerNode : IDisposable
                 .RefreshAsync(force, _lifetimeToken)
                 .ConfigureAwait(false);
             var client = await NodeToolClientProvider
-                .GetApiClientAsync(_lifetimeToken)
+                .GetDiscoveryApiClientAsync(_lifetimeToken)
                 .ConfigureAwait(false);
             var scope = VlModelCatalogService.CreateCurrentCacheScope();
             ModelDownloadService downloads;
@@ -185,7 +185,7 @@ internal sealed class HdeModelManagerNode : IDisposable
         }
         catch (Exception exception)
         {
-            SetNotice($"Error: {VlLog.SafeError(exception, NodeToolClientProvider.CurrentAuthToken)}");
+            SetNotice($"Error: {VlLog.SafeError(exception, NodeToolClientProvider.DiscoveryAuthToken)}");
         }
         finally
         {
@@ -235,7 +235,7 @@ internal sealed class HdeModelManagerNode : IDisposable
         }
         catch (Exception exception)
         {
-            SetNotice($"Error: {VlLog.SafeError(exception, NodeToolClientProvider.CurrentAuthToken)}");
+            SetNotice($"Error: {VlLog.SafeError(exception, NodeToolClientProvider.DiscoveryAuthToken)}");
         }
         finally
         {
@@ -301,7 +301,7 @@ internal sealed class HdeModelManagerNode : IDisposable
         }
         catch (Exception exception)
         {
-            SetNotice($"Download error: {VlLog.SafeError(exception, NodeToolClientProvider.CurrentAuthToken)}");
+            SetNotice($"Download error: {VlLog.SafeError(exception, NodeToolClientProvider.DiscoveryAuthToken)}");
         }
         finally
         {
@@ -346,8 +346,9 @@ internal sealed class HdeModelManagerNode : IDisposable
 
     private void UpdateTargetLocked()
     {
-        var endpoint = NodeToolClientProvider.CurrentApiBaseUrl?.AbsoluteUri.TrimEnd('/')
-                       ?? "http://127.0.0.1:7777";
+        var endpoint = NodeToolClientProvider.DiscoveryApiBaseUrl
+            .AbsoluteUri
+            .TrimEnd('/');
         _target = $"Target: {endpoint} · local";
     }
 

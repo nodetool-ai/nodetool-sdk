@@ -43,14 +43,20 @@ namespace Nodetool.SDK.VL.Factories
         private static NodeBuilding.FactoryImpl? _factoryImpl = null;
         private static IVLNodeDescriptionFactory? _factoryOwner;
         private static readonly object _lock = new object();
-        // Matches the HTTP client's own timeout; a cold server legitimately
-        // needs more than a few seconds on the first fetch.
         private static readonly TimeSpan DiscoveryTimeout = TimeSpan.FromSeconds(30);
-        private static readonly TimeSpan InitialSnapshotGrace = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan RefreshDebounce = TimeSpan.FromMilliseconds(250);
         private static readonly ISubject<object> FactoryInvalidated =
             Subject.Synchronize(new Subject<object>());
+        private static readonly Lazy<DynamicNodeDescriptionFactory>
+            DynamicFactory = new(() =>
+            {
+                var factory = new DynamicNodeDescriptionFactory(
+                    "Nodetool.Workflows",
+                    owner => GetFactory(owner).Nodes);
+                factory.EnsureInitialized();
+                return factory;
+            });
         private static CancellationTokenSource _refreshCancellation = new();
         private static Task? _refreshTask;
         private static long _refreshRequestVersion;
@@ -155,7 +161,6 @@ namespace Nodetool.SDK.VL.Factories
                     FactoryInvalidated);
             }
 
-            Task? initialRefreshTask = null;
             lock (_lock)
             {
                 _factoryWasRequested = true;
@@ -173,26 +178,6 @@ namespace Nodetool.SDK.VL.Factories
                 if (!_hasSuccessfulSnapshot)
                 {
                     QueueRefreshLocked();
-                    // A retained snapshot can be rebuilt immediately while its
-                    // replacement is fetched in the background.
-                    if (_fetchedWorkflows.Count == 0)
-                        initialRefreshTask = _refreshTask;
-                }
-            }
-
-            // Existing VL documents resolve dynamic workflow nodes during their
-            // first compilation. Give a fast local backend a bounded opportunity
-            // to provide the initial snapshot; later refreshes remain asynchronous.
-            if (initialRefreshTask != null)
-            {
-                try
-                {
-                    initialRefreshTask.Wait(InitialSnapshotGrace);
-                }
-                catch (AggregateException ex)
-                {
-                    VlLog.Error(
-                        $"WorkflowNodeFactory: initial refresh failed: {VlLog.SafeError(ex.GetBaseException())}");
                 }
             }
 
@@ -243,27 +228,30 @@ namespace Nodetool.SDK.VL.Factories
                         else if (cachedDescription != null &&
                                  ReferenceEquals(cachedDescription.Factory, vlSelfFactory))
                         {
-                            if (!_descriptionHistory.TryGetValue(
-                                    workflow.Id,
-                                    out var history))
+                            if (cachedDescription.Description.ActiveInstanceCount > 0)
                             {
-                                history = [];
-                                _descriptionHistory[workflow.Id] = history;
+                                if (!_descriptionHistory.TryGetValue(
+                                        workflow.Id,
+                                        out var history))
+                                {
+                                    history = [];
+                                    _descriptionHistory[workflow.Id] = history;
+                                }
+                                if (!history.Any(item =>
+                                        string.Equals(
+                                            item.NodeName,
+                                            cachedDescription.NodeName,
+                                            StringComparison.Ordinal)))
+                                {
+                                    history.Add(cachedDescription);
+                                }
+                                vlNodeName = string.Equals(
+                                    cachedDescription.BaseNodeName,
+                                    baseNodeName,
+                                    StringComparison.Ordinal)
+                                        ? $"{baseNodeName}__{interfaceIdentity}"
+                                        : baseNodeName;
                             }
-                            if (!history.Any(item =>
-                                    string.Equals(
-                                        item.NodeName,
-                                        cachedDescription.NodeName,
-                                        StringComparison.Ordinal)))
-                            {
-                                history.Add(cachedDescription);
-                            }
-                            vlNodeName = string.Equals(
-                                cachedDescription.BaseNodeName,
-                                baseNodeName,
-                                StringComparison.Ordinal)
-                                    ? $"{baseNodeName}__{interfaceIdentity}"
-                                    : baseNodeName;
                         }
 
                         if (_descriptionHistory.TryGetValue(
@@ -291,7 +279,8 @@ namespace Nodetool.SDK.VL.Factories
                                 workflow,
                                 vlNodeName,
                                 "Nodetool Workflows",
-                                vlSelfFactory);
+                                vlSelfFactory,
+                                OnDescriptionBecameInactive);
                             _descriptionCache[workflow.Id] = new CachedNodeDescription(
                                 revisionKey,
                                 interfaceIdentity,
@@ -413,6 +402,31 @@ namespace Nodetool.SDK.VL.Factories
             _factoryImpl = null;
         }
 
+        public static IVLNodeDescriptionFactory GetDynamicFactory() =>
+            DynamicFactory.Value;
+
+        private static void OnDescriptionBecameInactive(
+            WorkflowNodeDescription description)
+        {
+            var changed = false;
+            lock (_lock)
+            {
+                foreach (var entry in _descriptionHistory.ToArray())
+                {
+                    changed |= entry.Value.RemoveAll(item =>
+                        ReferenceEquals(item.Description, description)) > 0;
+                    if (entry.Value.Count == 0)
+                        _descriptionHistory.Remove(entry.Key);
+                }
+
+                if (changed)
+                    _factoryImpl = null;
+            }
+
+            if (changed)
+                SignalFactoryInvalidated();
+        }
+
         private static void QueueRefreshLocked()
         {
             _refreshRequestVersion++;
@@ -527,10 +541,10 @@ namespace Nodetool.SDK.VL.Factories
                         VlLog.Debug(
                             $"WorkflowNodeFactory: {result.StatusMessage} via {result.DiscoveryTransport} "
                             + $"({result.Workflows.Count} workflows)");
-                        // During the synchronous initial grace period there is no
-                        // published factory to invalidate. Posting here races the
-                        // caller that is about to build the first factory and can
-                        // make VL compile against two different pin layouts.
+                        // If GetFactory published the loading/status snapshot,
+                        // ask VL to rebuild it with the completed discovery data.
+                        // If discovery won the race, GetFactory reads the new
+                        // snapshot directly and no invalidation is needed.
                         if (hadPublishedFactory)
                             SignalFactoryInvalidated();
                     }
@@ -596,6 +610,8 @@ namespace Nodetool.SDK.VL.Factories
             {
                 try
                 {
+                    if (DynamicFactory.IsValueCreated)
+                        DynamicFactory.Value.Refresh();
                     FactoryInvalidated.OnNext(new object());
                 }
                 catch (Exception ex)
@@ -631,8 +647,9 @@ namespace Nodetool.SDK.VL.Factories
             bool forceRefresh,
             CancellationToken cancellationToken)
         {
-            var apiBase = NodeToolClientProvider.CurrentApiBaseUrl?.ToString().TrimEnd('/')
-                          ?? NodetoolConstants.Defaults.BaseUrl;
+            var apiBase = NodeToolClientProvider.DiscoveryApiBaseUrl
+                .ToString()
+                .TrimEnd('/');
             VlLog.Debug($"WorkflowNodeFactory: Target URL: {apiBase}{NodetoolConstants.Endpoints.Workflows}");
 
             var (metadataService, ownsMetadataService) =
@@ -645,7 +662,7 @@ namespace Nodetool.SDK.VL.Factories
                         cancellationToken);
                 timeout.CancelAfter(DiscoveryTimeout);
                 var apiClient = await NodeToolClientProvider
-                    .GetApiClientAsync(timeout.Token)
+                    .GetDiscoveryApiClientAsync(timeout.Token)
                     .ConfigureAwait(false);
                 VlModelCatalogService.RefreshInBackground(
                     forceRefresh,
@@ -655,7 +672,7 @@ namespace Nodetool.SDK.VL.Factories
                     metadataService.Configure(
                         apiClient,
                         new Uri(apiBase),
-                        NodeToolClientProvider.CurrentAuthToken);
+                        NodeToolClientProvider.DiscoveryAuthToken);
                 }
                 catch (ObjectDisposedException)
                     when (!ownsMetadataService)
@@ -666,7 +683,7 @@ namespace Nodetool.SDK.VL.Factories
                     metadataService.Configure(
                         apiClient,
                         new Uri(apiBase),
-                        NodeToolClientProvider.CurrentAuthToken);
+                        NodeToolClientProvider.DiscoveryAuthToken);
                 }
 
                 List<WorkflowDetail> workflows;
@@ -687,7 +704,7 @@ namespace Nodetool.SDK.VL.Factories
                     metadataService.Configure(
                         apiClient,
                         new Uri(apiBase),
-                        NodeToolClientProvider.CurrentAuthToken);
+                        NodeToolClientProvider.DiscoveryAuthToken);
                     workflows = await metadataService
                         .FetchWorkflowMetadataAsync(
                             timeout.Token,
@@ -741,7 +758,7 @@ namespace Nodetool.SDK.VL.Factories
             string errorCategory = "Unknown";
             string userGuidance = "";
             _lastError = VlLog.SafeError(ex);
-            
+
             // Categorize the error and provide specific guidance
             switch (ex)
             {
@@ -750,25 +767,25 @@ namespace Nodetool.SDK.VL.Factories
                     _apiStatusMessage = $"🔌 Workflow API Connection Error: Cannot reach Nodetool API";
                     userGuidance = GetWorkflowNetworkErrorGuidance();
                     break;
-                    
+
                 case OperationCanceledException:
                     errorCategory = "Request Timeout";
                     _apiStatusMessage = $"⏱️ Workflow API Timeout: Nodetool API did not respond in time";
                     userGuidance = GetWorkflowTimeoutErrorGuidance();
                     break;
-                    
+
                 case System.Net.Sockets.SocketException:
                     errorCategory = "Network Connection Failed";
                     _apiStatusMessage = $"🔌 Workflow Network Error: Cannot establish connection to Nodetool API";
                     userGuidance = GetWorkflowNetworkErrorGuidance();
                     break;
-                    
+
                 case System.Net.WebException webEx:
                     errorCategory = "Web Request Failed";
                     _apiStatusMessage = $"🌐 Workflow Web Error: {VlLog.SafeError(webEx)}";
                     userGuidance = GetWorkflowNetworkErrorGuidance();
                     break;
-                    
+
                 default:
                     errorCategory = "Workflow API Error";
                     _apiStatusMessage = $"❌ Workflow Fetch Error: {VlLog.SafeError(ex)}";
@@ -973,7 +990,7 @@ namespace Nodetool.SDK.VL.Factories
             }
 
             var result = new string(chars);
-            
+
             // Remove multiple consecutive underscores
             while (result.Contains("__"))
             {
@@ -982,19 +999,19 @@ namespace Nodetool.SDK.VL.Factories
 
             return result.Trim('_');
         }
-        
+
         private static string BuildWorkflowOutputRemarks(dynamic property)
         {
             var parts = new List<string>();
-            
+
             if (property.Type != null)
                 parts.Add($"Type: {property.Type}");
-                
+
             parts.Add("Workflow output");
-            
+
             return string.Join(" | ", parts);
         }
-        
+
         private static object GetDefaultValueForType(string? type)
         {
             return type?.ToLowerInvariant() switch

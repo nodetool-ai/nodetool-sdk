@@ -127,64 +127,82 @@ internal static class DiagnosticsNodeFactory
                         return ibc.Node(
                             inputs: new IVLPin[]
                             {
-                                ibc.Input<string>(val =>
-                                {
-                                    // Handle URL changes - only update if value changed
-                                    if (!string.IsNullOrEmpty(val) && val != lastUrl)
+                                ibc.Input<string>(
+                                    val =>
                                     {
-                                        lastUrl = val;
-                                        // Update config (do not create client here)
-                                        NodeToolClientProvider.Configure(lastUrl, lastApiKey, disposeExistingClient: true);
-                                    }
-                                }),
-                                ibc.Input<string>(val =>
-                                {
-                                    // Handle API key changes - store for use with URL
-                                    if (val != lastApiKey)
-                                    {
-                                        lastApiKey = val ?? "";
-
-                                        if (!string.IsNullOrEmpty(lastUrl))
+                                        // Handle URL changes - only update if value changed
+                                        if (!string.IsNullOrEmpty(val) && val != lastUrl)
+                                        {
+                                            lastUrl = val;
+                                            // Update config (do not create client here)
                                             NodeToolClientProvider.Configure(lastUrl, lastApiKey, disposeExistingClient: true);
-                                    }
-                                }),
-                                ibc.Input<bool>(val =>
-                                {
-                                    NodeToolClientProvider.SetAutoReconnect(val);
-                                }),
-                                ibc.Input<bool>(val =>
-                                {
-                                    // Reconnect trigger
-                                    if (val && !lastReconnectState)
+                                        }
+                                    },
+                                    "ws://localhost:7777"),
+                                ibc.Input<string>(
+                                    val =>
                                     {
-                                        _ = NodeToolClientProvider.ReconnectAsync();
-                                    }
-                                    lastReconnectState = val;
-                                    
-                                    // Also trigger initial connection if not connected yet
-                                    if (!hasConnected && !NodeToolClientProvider.IsConnected)
+                                        // Handle API key changes - store for use with URL
+                                        if (val != lastApiKey)
+                                        {
+                                            lastApiKey = val ?? "";
+
+                                            if (!string.IsNullOrEmpty(lastUrl))
+                                                NodeToolClientProvider.Configure(lastUrl, lastApiKey, disposeExistingClient: true);
+                                        }
+                                    },
+                                    ""),
+                                ibc.Input<bool>(
+                                    NodeToolClientProvider.SetAutoReconnect,
+                                    true),
+                                ibc.Input<bool>(
+                                    val =>
                                     {
-                                        hasConnected = true;
-                                        _ = NodeToolClientProvider.ConnectAsync();
-                                    }
-                                }),
-                                ibc.Input<int>(NodeToolClientProvider.SetExecutionTimeoutSeconds),
-                                ibc.Input<int>(NodeToolClientProvider.SetInlineMediaLimitBytes),
-                                ibc.Input<bool>(NodeToolClientProvider.SetLoadNodes),
-                                ibc.Input<bool>(NodeToolClientProvider.SetShowAllNodes),
-                                ibc.Input<bool>(NodeToolClientProvider.SetLoadWorkflows),
-                                ibc.Input<bool>(val =>
-                                {
-                                    if (val && !lastRefreshDiscoveryState)
-                                        NodeToolClientProvider.RefreshDiscovery();
-                                    lastRefreshDiscoveryState = val;
-                                }),
+                                        // Reconnect trigger
+                                        if (val && !lastReconnectState)
+                                            _ = NodeToolClientProvider.ReconnectAsync();
+                                        lastReconnectState = val;
+
+                                        // Also trigger initial connection if not connected yet
+                                        if (!hasConnected && !NodeToolClientProvider.IsConnected)
+                                        {
+                                            hasConnected = true;
+                                            _ = NodeToolClientProvider.ConnectAsync();
+                                        }
+                                    },
+                                    false),
+                                ibc.Input<int>(
+                                    NodeToolClientProvider.SetExecutionTimeoutSeconds,
+                                    NodeToolClientProvider.DefaultExecutionTimeoutSeconds),
+                                ibc.Input<int>(
+                                    NodeToolClientProvider.SetInlineMediaLimitBytes,
+                                    NodeToolClientProvider.DefaultInlineMediaLimitBytes),
+                                ibc.Input<bool>(
+                                    NodeToolClientProvider.SetLoadNodes,
+                                    true),
+                                ibc.Input<bool>(
+                                    NodeToolClientProvider.SetShowAllNodes,
+                                    false),
+                                ibc.Input<bool>(
+                                    NodeToolClientProvider.SetLoadWorkflows,
+                                    true),
+                                ibc.Input<bool>(
+                                    val =>
+                                    {
+                                        if (val && !lastRefreshDiscoveryState)
+                                            NodeToolClientProvider.RefreshDiscovery();
+                                        lastRefreshDiscoveryState = val;
+                                    },
+                                    false),
                                 ibc.Input<WorkflowPersistence>(
-                                    NodeToolClientProvider.SetWorkflowPersistence),
+                                    NodeToolClientProvider.SetWorkflowPersistence,
+                                    WorkflowPersistence.Job),
                                 ibc.Input<WorkflowEventDetail>(
-                                    NodeToolClientProvider.SetWorkflowEventDetail),
+                                    NodeToolClientProvider.SetWorkflowEventDetail,
+                                    WorkflowEventDetail.Full),
                                 ibc.Input<WorkflowAssetPersistence>(
-                                    NodeToolClientProvider.SetWorkflowAssetPersistence)
+                                    NodeToolClientProvider.SetWorkflowAssetPersistence,
+                                    WorkflowAssetPersistence.Temporary)
                             },
                             outputs: new IVLPin[]
                             {

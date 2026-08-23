@@ -29,6 +29,11 @@ the SDK lock is updated from that release.
 
 [`VL.Nodetool`](vvvv/) runs NodeTool workflows and nodes from vvvv gamma. Install with `nuget install VL.Nodetool -Version 0.1.6`, start NodeTool, add a **Nodetool → Connect** node, then browse **Nodetool Workflows** and **Nodetool Nodes** in the node menu.
 
+For source development, add [`vvvv/VL.Nodetool.vl`](vvvv/VL.Nodetool.vl) as
+a document dependency after building the VL adapter. Do not reference
+`Nodetool.SDK.dll` directly: it is the host-neutral base SDK and cannot register
+the vvvv node factories by itself.
+
 See VL SDK: **[vvvv/README.md](vvvv/README.md)**
 
 
@@ -53,6 +58,19 @@ var execution = await connection.ExecuteWorkflowAsync(
 ```
 
 Full API and usage: [`csharp/Nodetool.SDK/README.md`](csharp/Nodetool.SDK/README.md)
+
+### C# SDK vs. host adapters
+
+Keep reusable behavior in the base `Nodetool.SDK` project. Transport and
+protocol handling, execution scheduling, input change detection, retry
+policies, lifecycle helpers, asset handling, and other host-neutral logic
+belong there and should be covered by base SDK tests.
+
+Host adapter projects such as `Nodetool.SDK.VL` should stay thin. They own
+only host-specific concerns such as vvvv pins, dynamic node factories,
+vvvv/Skia/audio type conversion, host invalidation, and editor integration.
+When adding a feature, put the reusable mechanism in the C# SDK and keep only
+the adapter from that mechanism to the host in the host project.
 
 ### Local connection defaults
 

@@ -23,17 +23,15 @@ public static class NodeToolClientProvider
     public const int MaximumInlineMediaLimitBytes = 64 * 1024 * 1024;
 
     private static readonly object _lock = new();
-    private static readonly VlNodeToolHostSettings _fallbackSettings = new();
-    private static readonly NodeToolConnectionSession _fallbackConnectionSession =
-        new(_fallbackSettings.CreateProfile());
+    private static readonly VlNodeToolHostSettings _processSettings = new();
+    private static readonly NodeToolConnectionSession _processConnectionSession =
+        new(_processSettings.CreateProfile());
     private static readonly INodeToolExecutionClient _nullClient = new NullNodeToolExecutionClient();
 
     static NodeToolClientProvider()
     {
-        _fallbackConnectionSession.StatusChanged +=
-            status => OnClientStatusChanged(
-                status,
-                _fallbackSettings);
+        _processConnectionSession.StatusChanged +=
+            OnClientStatusChanged;
     }
 
     private static NodeToolConnectionSession Session
@@ -52,10 +50,10 @@ public static class NodeToolClientProvider
             catch
             {
                 // Unit tests and design-time factory calls may not have a
-                // current AppHost. They use the non-host-owned fallback.
+                // current AppHost. They use the process-wide discovery session.
             }
 
-            return _fallbackConnectionSession;
+            return _processConnectionSession;
         }
     }
 
@@ -74,10 +72,10 @@ public static class NodeToolClientProvider
             }
             catch
             {
-                // Unit tests and design-time factory calls use the fallback.
+                // Unit tests and design-time factory calls use process-wide settings.
             }
 
-            return _fallbackSettings;
+            return _processSettings;
         }
     }
 
@@ -90,8 +88,7 @@ public static class NodeToolClientProvider
         ArgumentNullException.ThrowIfNull(settings);
         var session = new NodeToolConnectionSession(
             settings.CreateProfile());
-        session.StatusChanged +=
-            status => OnClientStatusChanged(status, settings);
+        session.StatusChanged += OnClientStatusChanged;
         return session;
     }
 
@@ -109,9 +106,6 @@ public static class NodeToolClientProvider
         {
             connectionSession.Configure(settings.CreateProfile());
         }
-        NodesFactory.SetEnabled(settings.LoadNodes);
-        NodesFactory.SetShowAllNodes(settings.ShowAllNodes);
-        WorkflowNodeFactory.SetEnabled(settings.LoadWorkflows);
     }
 
     /// <summary>
@@ -153,6 +147,19 @@ public static class NodeToolClientProvider
     public static string? CurrentAuthToken => Settings.ApiKey;
 
     /// <summary>
+    /// Process-wide API endpoint used by the global vvvv node browser.
+    /// Execution sessions remain scoped to their AppHost.
+    /// </summary>
+    internal static Uri DiscoveryApiBaseUrl =>
+        _processSettings.ApiBaseUrl;
+
+    /// <summary>
+    /// Process-wide authentication used for node, workflow, and model discovery.
+    /// </summary>
+    internal static string? DiscoveryAuthToken =>
+        _processSettings.ApiKey;
+
+    /// <summary>
     /// Default timeout used by VL execution nodes. Individual nodes can override it.
     /// </summary>
     public static int ExecutionTimeoutSeconds =>
@@ -164,11 +171,11 @@ public static class NodeToolClientProvider
     public static int InlineMediaLimitBytes =>
         Settings.InlineMediaLimitBytes;
 
-    public static bool LoadNodes => Settings.LoadNodes;
+    public static bool LoadNodes => _processSettings.LoadNodes;
 
-    public static bool ShowAllNodes => Settings.ShowAllNodes;
+    public static bool ShowAllNodes => _processSettings.ShowAllNodes;
 
-    public static bool LoadWorkflows => Settings.LoadWorkflows;
+    public static bool LoadWorkflows => _processSettings.LoadWorkflows;
 
     public static WorkflowExecutionOptions ExecutionOptions =>
         Settings.ExecutionOptions;
@@ -182,27 +189,29 @@ public static class NodeToolClientProvider
     public static void SetLoadNodes(bool enabled)
     {
         Settings.SetLoadNodes(enabled);
+        _processSettings.SetLoadNodes(enabled);
         NodesFactory.SetEnabled(enabled);
     }
 
     public static void SetLoadWorkflows(bool enabled)
     {
         Settings.SetLoadWorkflows(enabled);
+        _processSettings.SetLoadWorkflows(enabled);
         WorkflowNodeFactory.SetEnabled(enabled);
     }
 
     public static void SetShowAllNodes(bool enabled)
     {
-        if (!Settings.SetShowAllNodes(enabled))
-            return;
+        Settings.SetShowAllNodes(enabled);
+        _processSettings.SetShowAllNodes(enabled);
         NodesFactory.SetShowAllNodes(enabled);
     }
 
     public static void RefreshDiscovery()
     {
-        if (Settings.LoadNodes)
+        if (_processSettings.LoadNodes)
             NodesFactory.RequestRefresh();
-        if (Settings.LoadWorkflows)
+        if (_processSettings.LoadWorkflows)
             WorkflowNodeFactory.RequestRefresh();
     }
 
@@ -314,9 +323,10 @@ public static class NodeToolClientProvider
         lock (_lock)
         {
             var settings = Settings;
+            var session = Session;
             var normalizedUrl = NormalizeServerUrl(serverUrl);
             var normalizedApiKey = NormalizeApiKey(apiKey);
-            var configurationChanged =
+            var hostConfigurationChanged =
                 !string.Equals(
                     normalizedUrl,
                     settings.WorkerUrl,
@@ -325,27 +335,45 @@ public static class NodeToolClientProvider
                     normalizedApiKey,
                     settings.ApiKey,
                     StringComparison.Ordinal);
-
-            if (!configurationChanged)
-            {
-                settings.Configure(
+            var discoveryConfigurationChanged =
+                !string.Equals(
                     normalizedUrl,
-                    normalizedApiKey);
-                return;
-            }
+                    _processSettings.WorkerUrl,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    normalizedApiKey,
+                    _processSettings.ApiKey,
+                    StringComparison.Ordinal);
 
             try
             {
-                settings.Configure(
-                    normalizedUrl,
-                    normalizedApiKey);
-                Session.Configure(settings.CreateProfile());
+                if (hostConfigurationChanged)
+                {
+                    settings.Configure(
+                        normalizedUrl,
+                        normalizedApiKey);
+                    session.Configure(settings.CreateProfile());
+                }
+
+                if (discoveryConfigurationChanged &&
+                    !ReferenceEquals(settings, _processSettings))
+                {
+                    _processSettings.Configure(
+                        normalizedUrl,
+                        normalizedApiKey);
+                    _processConnectionSession.Configure(
+                        _processSettings.CreateProfile());
+                }
             }
             catch (Exception ex)
             {
                 settings.SetConfigurationError(
                     $"Invalid URL: {VlLog.SafeError(ex, normalizedApiKey)}");
+                return;
             }
+
+            if (!discoveryConfigurationChanged)
+                return;
 
             VlReadinessLog.Reset();
             VlReadinessLog.MarkRegistered();
@@ -390,6 +418,13 @@ public static class NodeToolClientProvider
         CancellationToken cancellationToken = default)
         => Session.GetApiClientAsync(cancellationToken);
 
+    /// <summary>
+    /// Borrows the HTTP client for the process-wide node-browser catalog.
+    /// </summary>
+    internal static Task<INodetoolClient> GetDiscoveryApiClientAsync(
+        CancellationToken cancellationToken = default)
+        => _processConnectionSession.GetApiClientAsync(cancellationToken);
+
     internal static Task<SdkCapabilitiesResponse> GetSdkCapabilitiesAsync(
         CancellationToken cancellationToken = default)
         => Session.GetSdkCapabilitiesAsync(cancellationToken);
@@ -409,7 +444,10 @@ public static class NodeToolClientProvider
     public static async Task<bool> ReconnectAsync(CancellationToken cancellationToken = default)
     {
         await DisconnectAsync();
-        return await ConnectAsync(cancellationToken);
+        var connected = await ConnectAsync(cancellationToken);
+        if (connected)
+            RefreshDiscovery();
+        return connected;
     }
 
     /// <summary>
@@ -419,7 +457,10 @@ public static class NodeToolClientProvider
     {
         lock (_lock)
         {
-            Session.Reset();
+            var session = Session;
+            session.Reset();
+            if (!ReferenceEquals(session, _processConnectionSession))
+                _processConnectionSession.Reset();
             VlReadinessLog.Reset();
             VlReadinessLog.MarkRegistered();
             WorkflowNodeFactory.Reset();
@@ -429,14 +470,8 @@ public static class NodeToolClientProvider
         }
     }
 
-    private static void OnClientStatusChanged(
-        string status,
-        VlNodeToolHostSettings settings)
+    private static void OnClientStatusChanged(string status)
     {
-        if (status == "connected" && settings.LoadNodes)
-            NodesFactory.RequestRefresh();
-        if (status == "connected" && settings.LoadWorkflows)
-            WorkflowNodeFactory.RequestRefresh();
         StatusChanged?.Invoke(status);
     }
 

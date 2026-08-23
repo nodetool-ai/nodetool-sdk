@@ -94,15 +94,13 @@ namespace Nodetool.SDK.VL
                     host.SynchronizationContext);
                 DynamicModelEnumFactory.Configure(
                     host.SynchronizationContext);
-                host.RegisterNodeFactory("Nodetool.Workflows",
-                    vlSelfFactory => WorkflowNodeFactory.GetFactory(vlSelfFactory)
-                );
+                host.NodeFactoryRegistry.RegisterNodeFactory(
+                    WorkflowNodeFactory.GetDynamicFactory());
                 
                 // Register the individual nodes factory
                 NodesFactory.Configure(host.SynchronizationContext);
-                host.RegisterNodeFactory("Nodetool.Nodes",
-                    vlSelfFactory => NodesFactory.GetFactory(vlSelfFactory)
-                );
+                host.NodeFactoryRegistry.RegisterNodeFactory(
+                    NodesFactory.GetDynamicFactory());
 
                 VlReadinessLog.MarkRegistered();
             }

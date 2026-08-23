@@ -26,7 +26,7 @@ internal static class VlModelCatalogService
             {
                 var generation = Volatile.Read(ref _generation);
                 var client = await NodeToolClientProvider
-                    .GetApiClientAsync(cancellationToken)
+                    .GetDiscoveryApiClientAsync(cancellationToken)
                     .ConfigureAwait(false);
                 var scope = CreateCurrentCacheScope();
                 if (_catalog == null ||
@@ -116,8 +116,8 @@ internal static class VlModelCatalogService
 
     internal static string CreateCurrentCacheScope()
         => CreateCacheScope(
-            NodeToolClientProvider.CurrentApiBaseUrl,
-            NodeToolClientProvider.CurrentAuthToken,
+            NodeToolClientProvider.DiscoveryApiBaseUrl,
+            NodeToolClientProvider.DiscoveryAuthToken,
             SdkModelScopes.Local);
 
     internal static string CreateCacheScope(
