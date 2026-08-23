@@ -59,6 +59,8 @@ namespace Nodetool.SDK.VL.Nodes
             new(StringComparer.Ordinal);
         private readonly Dictionary<string, object?> _latchedOutputValues = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, long> _imageLoadVersions = new(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, long> _mediaLoadVersions = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _nativeMediaOutputKinds = new(StringComparer.Ordinal);
         private readonly CancellationTokenSource _disposeCts = new();
         private readonly Queue<string> _debugLines = new();
         private const int DebugMaxLines = 30;
@@ -108,6 +110,12 @@ namespace Nodetool.SDK.VL.Nodes
                 // Get consistent VL type and default value
                 var (vlType, defaultValue) = WorkflowVlTypeMapping.GetTypeAndDefault(property.Type);
                 _outputPins[property.Name] = new InternalPin(property.Name, vlType, defaultValue);
+                if (WorkflowVlTypeMapping.TryGetNativeMediaOutputKind(
+                        property.Type,
+                        out var mediaKind))
+                {
+                    _nativeMediaOutputKinds[property.Name] = mediaKind;
+                }
             }
             foreach (var audioPin in WorkflowAudioSourcePins.Create(
                          _workflow.Descriptor,
@@ -451,6 +459,19 @@ namespace Nodetool.SDK.VL.Nodes
                     continue;
                 }
 
+                if (_nativeMediaOutputKinds.TryGetValue(
+                        output.PublicName,
+                        out var mediaKind))
+                {
+                    ApplyOrScheduleMediaOutput(
+                        output.PublicName,
+                        pin,
+                        output.Value,
+                        expectedType,
+                        mediaKind);
+                    continue;
+                }
+
                 SetOutputPinValue(
                     output.PublicName,
                     pin,
@@ -641,6 +662,78 @@ namespace Nodetool.SDK.VL.Nodes
             }
 
             ApplyImageOutput(pinName, pin, image);
+        }
+
+        private void ApplyOrScheduleMediaOutput(
+            string pinName,
+            IVLPin pin,
+            NodeToolValue value,
+            Type expectedType,
+            string mediaKind)
+        {
+            var version = _mediaLoadVersions.AddOrUpdate(
+                pinName,
+                1,
+                static (_, current) => current + 1);
+            _ = LoadMediaOutputAsync(
+                pinName,
+                pin,
+                value,
+                expectedType,
+                mediaKind,
+                version,
+                _disposeCts.Token);
+        }
+
+        private async Task LoadMediaOutputAsync(
+            string pinName,
+            IVLPin pin,
+            NodeToolValue value,
+            Type expectedType,
+            string mediaKind,
+            long version,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                var materialized = await NativeMediaOutputMaterializer
+                    .MaterializeAsync(
+                        value,
+                        expectedType,
+                        mediaKind,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                EnqueueStateUpdate(() =>
+                {
+                    if (_isDisposed ||
+                        !_mediaLoadVersions.TryGetValue(pinName, out var current) ||
+                        current != version)
+                    {
+                        return;
+                    }
+
+                    SetOutputPinValue(pinName, pin, materialized);
+                    AppendDebugCore(
+                        $"{DateTime.Now:HH:mm:ss.fff} {mediaKind} file ready: {pinName}");
+                });
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // Node disposal cancels outstanding media materialization.
+            }
+            catch (Exception ex)
+            {
+                EnqueueStateUpdate(() =>
+                {
+                    if (_mediaLoadVersions.TryGetValue(pinName, out var current) &&
+                        current == version)
+                    {
+                        SetErrorCore(
+                            $"Failed to materialize {mediaKind} output '{pinName}': " +
+                            VlLog.SafeError(ex));
+                    }
+                });
+            }
         }
 
         private void ApplyImageOutput(string pinName, IVLPin pin, SKImage image)

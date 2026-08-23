@@ -37,10 +37,15 @@ internal static class VlTypeMapping
         if (DynamicModelEnumFactory.IsModelType(nodeType.Type))
             return MapModel(nodeType.Type);
 
+        var normalizedType = nodeType.Type?.Trim().ToLowerInvariant();
+        if (normalizedType is not ("list" or "array" or "tuple") &&
+            TryGetNativeMediaOutputKind(nodeType, out _))
+            return (typeof(VlPath), new VlPath(""));
+
         if (TryMapAssetReference(nodeType) is { } assetReference)
             return assetReference;
 
-        var t = nodeType.Type.Trim().ToLowerInvariant();
+        var t = normalizedType!;
 
         // Handle "any"/union-ish types by looking at type_args/type_name.
         if (t is "any" or "union" or "oneof" or "either")
@@ -73,6 +78,45 @@ internal static class VlTypeMapping
             // server metadata warrants and loses list/map structure.
             _ => (typeof(object), null)
         };
+    }
+
+    internal static bool TryGetNativeMediaOutputKind(
+        NodeTypeDefinition? nodeType,
+        out string mediaKind)
+    {
+        if (nodeType == null)
+        {
+            mediaKind = "";
+            return false;
+        }
+
+        var type = nodeType.Type?.Trim().ToLowerInvariant();
+        if (type is "list" or "array" or "tuple")
+        {
+            return TryGetNativeMediaOutputKind(
+                nodeType.TypeArgs?.FirstOrDefault(),
+                out mediaKind);
+        }
+
+        foreach (var candidate in new[] { nodeType.TypeName, nodeType.Type })
+        {
+            if (string.IsNullOrWhiteSpace(candidate))
+                continue;
+            var token = NormalizeAssetToken(candidate);
+            if (token is "audio" or "audioref")
+            {
+                mediaKind = "audio";
+                return true;
+            }
+            if (token is "video" or "videoref")
+            {
+                mediaKind = "video";
+                return true;
+            }
+        }
+
+        mediaKind = "";
+        return false;
     }
 
     private static (Type, object?) MapEnum(NodeTypeDefinition nodeType)

@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using System.IO.Compression;
+using System.Net.Http.Json;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
@@ -132,15 +133,47 @@ public sealed class VlDocumentTests
             .Replace("_", "", StringComparison.Ordinal)
             .Replace("-", "", StringComparison.Ordinal);
         using var workflows = JsonDocument.Parse(workflowsJson);
-        var workflowName = workflows.RootElement
+        var workflowCandidates = workflows.RootElement
             .GetProperty("workflows")
             .EnumerateArray()
             .GroupBy(workflow => SanitizeNodeName(
                 workflow.GetProperty("name").GetString() ?? ""))
-            .First(group =>
+            .Where(group =>
                 !string.IsNullOrWhiteSpace(group.Key) &&
                 group.Count() == 1)
-            .Key;
+            .Select(group => new
+            {
+                Name = group.Key,
+                Id = group.Single().GetProperty("id").GetString()!
+            })
+            .ToArray();
+        using var interfaceContent = JsonContent.Create(new
+        {
+            ids = workflowCandidates.Select(candidate => candidate.Id).ToArray(),
+            version = 1
+        });
+        using var interfaceResponse = await client.PostAsync(
+            "http://127.0.0.1:7777/api/sdk/v1/workflow-interfaces",
+            interfaceContent);
+        interfaceResponse.EnsureSuccessStatusCode();
+        using var interfaceDocument = JsonDocument.Parse(
+            await interfaceResponse.Content.ReadAsStringAsync());
+        var validWorkflowIds = interfaceDocument.RootElement
+            .GetProperty("interfaces")
+            .EnumerateArray()
+            .Where(workflow => !workflow
+                .GetProperty("diagnostics")
+                .EnumerateArray()
+                .Any(diagnostic => string.Equals(
+                    diagnostic.GetProperty("severity").GetString(),
+                    "error",
+                    StringComparison.OrdinalIgnoreCase)))
+            .Select(workflow => workflow
+                .GetProperty("workflow_id")
+                .GetString()!)
+            .ToHashSet(StringComparer.Ordinal);
+        var workflowName = workflowCandidates.First(candidate =>
+            validWorkflowIds.Contains(candidate.Id)).Name;
 
         var templatePath = Path.Combine(
             _repoRoot,

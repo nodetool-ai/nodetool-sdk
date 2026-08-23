@@ -13,6 +13,8 @@ using Nodetool.SDK.VL.Nodes;
 using Nodetool.SDK.Configuration;
 using Microsoft.Extensions.Logging;
 using Nodetool.SDK.VL.Utilities;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Nodetool.SDK.VL.Factories
 {
@@ -23,6 +25,8 @@ namespace Nodetool.SDK.VL.Factories
     {
         private sealed record CachedNodeDescription(
             string RevisionKey,
+            string InterfaceIdentity,
+            string BaseNodeName,
             string NodeName,
             IVLNodeDescriptionFactory Factory,
             WorkflowNodeDescription Description);
@@ -66,6 +70,7 @@ namespace Nodetool.SDK.VL.Factories
         private static string _interfaceSource = "unknown";
         private static string _lastError = "";
         private static readonly Dictionary<string, CachedNodeDescription> _descriptionCache = new(StringComparer.Ordinal);
+        private static readonly Dictionary<string, List<CachedNodeDescription>> _descriptionHistory = new(StringComparer.Ordinal);
 
         // Public getters for status/debugging
         public static string CurrentApiStatusMessage => _apiStatusMessage;
@@ -222,10 +227,57 @@ namespace Nodetool.SDK.VL.Factories
 
                     try
                     {
-                        var vlNodeName = nodeNames[workflow];
+                        var baseNodeName = nodeNames[workflow];
+                        var interfaceIdentity =
+                            CreateInterfaceIdentityToken(workflow);
+                        var vlNodeName = baseNodeName;
                         var revisionKey = CreateDescriptionRevisionKey(workflow);
                         WorkflowNodeDescription workflowNodeDescription;
                         if (_descriptionCache.TryGetValue(workflow.Id, out var cachedDescription) &&
+                            ReferenceEquals(cachedDescription.Factory, vlSelfFactory) &&
+                            string.Equals(cachedDescription.BaseNodeName, baseNodeName, StringComparison.Ordinal) &&
+                            string.Equals(cachedDescription.InterfaceIdentity, interfaceIdentity, StringComparison.Ordinal))
+                        {
+                            vlNodeName = cachedDescription.NodeName;
+                        }
+                        else if (cachedDescription != null &&
+                                 ReferenceEquals(cachedDescription.Factory, vlSelfFactory))
+                        {
+                            if (!_descriptionHistory.TryGetValue(
+                                    workflow.Id,
+                                    out var history))
+                            {
+                                history = [];
+                                _descriptionHistory[workflow.Id] = history;
+                            }
+                            if (!history.Any(item =>
+                                    string.Equals(
+                                        item.NodeName,
+                                        cachedDescription.NodeName,
+                                        StringComparison.Ordinal)))
+                            {
+                                history.Add(cachedDescription);
+                            }
+                            vlNodeName = string.Equals(
+                                cachedDescription.BaseNodeName,
+                                baseNodeName,
+                                StringComparison.Ordinal)
+                                    ? $"{baseNodeName}__{interfaceIdentity}"
+                                    : baseNodeName;
+                        }
+
+                        if (_descriptionHistory.TryGetValue(
+                                workflow.Id,
+                                out var retainedDescriptions))
+                        {
+                            allDescriptions.AddRange(retainedDescriptions
+                                .Where(item => ReferenceEquals(
+                                    item.Factory,
+                                    vlSelfFactory))
+                                .Select(item => item.Description));
+                        }
+
+                        if (cachedDescription != null &&
                             ReferenceEquals(cachedDescription.Factory, vlSelfFactory) &&
                             string.Equals(cachedDescription.NodeName, vlNodeName, StringComparison.Ordinal) &&
                             string.Equals(cachedDescription.RevisionKey, revisionKey, StringComparison.Ordinal))
@@ -242,6 +294,8 @@ namespace Nodetool.SDK.VL.Factories
                                 vlSelfFactory);
                             _descriptionCache[workflow.Id] = new CachedNodeDescription(
                                 revisionKey,
+                                interfaceIdentity,
+                                baseNodeName,
                                 vlNodeName,
                                 vlSelfFactory,
                                 workflowNodeDescription);
@@ -268,6 +322,7 @@ namespace Nodetool.SDK.VL.Factories
                     .ToArray())
                 {
                     _descriptionCache.Remove(removedId);
+                    _descriptionHistory.Remove(removedId);
                 }
                 VlLog.Debug(_processingSummary);
 
@@ -845,6 +900,34 @@ namespace Nodetool.SDK.VL.Factories
 
             return result;
         }
+
+        internal static string CreateInterfaceIdentityToken(
+            WorkflowDetail workflow)
+        {
+            ArgumentNullException.ThrowIfNull(workflow);
+            var descriptor = workflow.Descriptor;
+            var identity = descriptor.InterfaceEtag;
+            if (string.IsNullOrWhiteSpace(identity))
+            {
+                identity = string.Join("|",
+                    descriptor.InterfaceVersion,
+                    string.Join(";", descriptor.Inputs.Select(pin =>
+                        $"in:{pin.Name}:{DescribeType(pin.Type)}:{pin.Required}")),
+                    string.Join(";", descriptor.Outputs.Select(pin =>
+                        $"out:{pin.Name}:{DescribeType(pin.Type)}:{pin.Stream}:{pin.StreamKind}")));
+            }
+
+            // The adapter ABI participates in the identity. Bump it whenever
+            // an existing NodeTool type maps to a different VL pin type.
+            var bytes = SHA256.HashData(
+                Encoding.UTF8.GetBytes($"vl-media-path-v2|{identity}"));
+            return Convert.ToHexString(bytes).ToLowerInvariant()[..8];
+        }
+
+        private static string DescribeType(
+            Nodetool.SDK.Workflows.WorkflowTypeDescriptor type)
+            => $"{type.Type}:{type.TypeName}:{type.Optional}:" +
+               $"[{string.Join(",", type.TypeArguments.Select(DescribeType))}]";
 
         private static string CreateDescriptionRevisionKey(WorkflowDetail workflow)
             => string.Join("|",
