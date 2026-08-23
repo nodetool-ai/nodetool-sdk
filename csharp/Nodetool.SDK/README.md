@@ -137,7 +137,10 @@ For latency-sensitive clients, explicit execution options can skip durable job
 history, ordinary node/edge events, or generated-asset autosave:
 
 ```csharp
-var executionOptions = WorkflowExecutionOptions.Interactive;
+var executionOptions = new WorkflowExecutionOptions(
+    WorkflowPersistence.Session,
+    WorkflowEventDetail.Outputs,
+    WorkflowAssetPersistence.Temporary);
 
 var execution = await connection.ExecuteWorkflowAsync(
     "workflow-id",

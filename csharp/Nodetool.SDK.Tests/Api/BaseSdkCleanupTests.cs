@@ -66,35 +66,6 @@ public class BaseSdkCleanupTests
     }
 
     [Fact]
-    public void ExecutionPresets_AreIndependentImmutableValues()
-    {
-        Assert.Equal(
-            new WorkflowExecutionOptions(
-                WorkflowPersistence.Job,
-                WorkflowEventDetail.Full,
-                WorkflowAssetPersistence.Auto),
-            WorkflowExecutionOptions.Durable);
-        Assert.Equal(
-            new WorkflowExecutionOptions(
-                WorkflowPersistence.Session,
-                WorkflowEventDetail.Outputs,
-                WorkflowAssetPersistence.Temporary),
-            WorkflowExecutionOptions.Interactive);
-        Assert.Equal(
-            new WorkflowExecutionOptions(
-                WorkflowPersistence.Session,
-                WorkflowEventDetail.Terminal,
-                WorkflowAssetPersistence.Temporary),
-            WorkflowExecutionOptions.Ephemeral);
-        Assert.NotSame(
-            WorkflowExecutionOptions.Durable,
-            WorkflowExecutionOptions.Interactive);
-        Assert.NotSame(
-            WorkflowExecutionOptions.Interactive,
-            WorkflowExecutionOptions.Ephemeral);
-    }
-
-    [Fact]
     public void DisposingHttpApiClient_DoesNotDisposeInjectedHttpClient()
     {
         var handler = new TrackingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
