@@ -11,7 +11,7 @@ from the repository root:
 ```powershell
 .\csharp\update-sdk-contract.ps1 `
   -BundleDirectory M:\path\to\sdk-contract-bundle `
-  -MinimumServerVersion 0.7.0-rc.32
+  -MinimumServerVersion 0.7.0-rc.36
 ```
 
 The update command verifies every file digest and the aggregate bundle digest

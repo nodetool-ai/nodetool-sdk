@@ -551,12 +551,13 @@ is always explicit and verifies every digest before changing generated code:
 ```powershell
 .\update-sdk-contract.ps1 `
   -BundleDirectory C:\path\to\sdk-contract-bundle `
-  -MinimumServerVersion 0.7.0-rc.32
+  -MinimumServerVersion 0.7.0-rc.36
 ```
 
 The command prints an operation-level semantic diff, regenerates the internal
 wire inventory, and runs the conformance suite. The generated layer is
-internal; public DTOs, low-level clients, and interfaces remain handwritten.
+internal; public DTOs, the connection session, and its domain services remain
+handwritten.
 
 ## VL/vvvv
 
