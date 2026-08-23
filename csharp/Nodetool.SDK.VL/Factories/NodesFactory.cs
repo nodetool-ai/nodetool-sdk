@@ -611,6 +611,8 @@ namespace Nodetool.SDK.VL.Factories
                 force: false,
                 cancellationToken);
             var nodes = await client.GetNodeTypesAsync(timeout.Token).ConfigureAwait(false);
+            foreach (var node in nodes)
+                VlNodeMetadataAdapter.AddSyntheticInputs(node);
             return nodes?.ToImmutableList() ?? ImmutableList<NodeMetadataResponse>.Empty;
         }
 
