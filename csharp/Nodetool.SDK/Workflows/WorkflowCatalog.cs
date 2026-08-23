@@ -144,7 +144,7 @@ public sealed class WorkflowCatalog : IWorkflowCatalog, IDisposable
                     }
                     resolvedIds.Add(workflowInterface.WorkflowId);
 
-                    if (workflowInterface.Diagnostics.Any(IsError))
+                    if (workflowInterface.Diagnostics.Any(IsBlockingError))
                     {
                         skipped++;
                         PreservePrevious(previous, summary.Id, descriptors);
@@ -292,6 +292,12 @@ public sealed class WorkflowCatalog : IWorkflowCatalog, IDisposable
             diagnostic.Severity,
             "error",
             StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsBlockingError(
+        WorkflowInterfaceDiagnostic diagnostic)
+        => IsError(diagnostic) &&
+           diagnostic.Code is not "duplicate_input_name" and
+           not "duplicate_output_name";
 
     private static WorkflowDescriptor CreateDescriptor(
         WorkflowSummaryResponse summary,

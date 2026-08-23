@@ -114,10 +114,10 @@ internal sealed class MessagePackWebSocketClient : INodeToolWebSocketTransport
                 () => ReceiveLoop(_cancellationTokenSource.Token),
                 _cancellationTokenSource.Token);
 
-            OnConnectionStatusChanged(new ConnectionStatusEventArgs 
-            { 
-                Status = "connected", 
-                Message = "Successfully connected to NodeTool" 
+            OnConnectionStatusChanged(new ConnectionStatusEventArgs
+            {
+                Status = "connected",
+                Message = "Successfully connected to NodeTool"
             });
 
             return true;
@@ -130,10 +130,10 @@ internal sealed class MessagePackWebSocketClient : INodeToolWebSocketTransport
                 NodeToolDiagnosticRedactor.RedactText(
                     ex.Message,
                     _bearerToken));
-            
-            OnConnectionStatusChanged(new ConnectionStatusEventArgs 
-            { 
-                Status = "error", 
+
+            OnConnectionStatusChanged(new ConnectionStatusEventArgs
+            {
+                Status = "error",
                 Message =
                     $"Connection failed: {SafeError(ex)}"
             });
@@ -172,10 +172,10 @@ internal sealed class MessagePackWebSocketClient : INodeToolWebSocketTransport
                 }
             }
 
-            OnConnectionStatusChanged(new ConnectionStatusEventArgs 
-            { 
-                Status = "disconnected", 
-                Message = "Disconnected from NodeTool" 
+            OnConnectionStatusChanged(new ConnectionStatusEventArgs
+            {
+                Status = "disconnected",
+                Message = "Disconnected from NodeTool"
             });
         }
         catch (Exception ex)
@@ -214,7 +214,7 @@ internal sealed class MessagePackWebSocketClient : INodeToolWebSocketTransport
         {
             // Serialize using MessagePack (map-based)
             var data = MessagePackSerializer.Serialize(message, _options);
-            
+
             if (data.Length == 0)
             {
                 _logger.LogWarning("Failed to serialize message of type {Type}", message.GetType().Name);
@@ -224,7 +224,7 @@ internal sealed class MessagePackWebSocketClient : INodeToolWebSocketTransport
             var buffer = new ArraySegment<byte>(data);
             await _webSocket!.SendAsync(buffer, WebSocketMessageType.Binary, true, cancellationToken);
 
-            _logger.LogDebug("Sent MessagePack message: {Type}, {Size} bytes", 
+            _logger.LogDebug("Sent MessagePack message: {Type}, {Size} bytes",
                 message.GetType().Name, data.Length);
 
             return true;
@@ -312,10 +312,10 @@ internal sealed class MessagePackWebSocketClient : INodeToolWebSocketTransport
             ArrayPool<byte>.Shared.Return(buffer);
         }
 
-        OnConnectionStatusChanged(new ConnectionStatusEventArgs 
-        { 
-            Status = "disconnected", 
-            Message = "Receive loop ended" 
+        OnConnectionStatusChanged(new ConnectionStatusEventArgs
+        {
+            Status = "disconnected",
+            Message = "Receive loop ended"
         });
     }
 
@@ -351,11 +351,7 @@ internal sealed class MessagePackWebSocketClient : INodeToolWebSocketTransport
                     appType is string appTypeStr &&
                     appTypeStr == "ping")
                 {
-                    var pong = new Dictionary<string, object?>
-                    {
-                        ["type"] = "pong",
-                        ["ts"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds()
-                    };
+                    var pong = CreatePongMessage();
                     if (!await SendMessageAsync(pong, CancellationToken.None))
                     {
                         _logger.LogDebug("Failed to send pong reply to server ping");
@@ -364,7 +360,7 @@ internal sealed class MessagePackWebSocketClient : INodeToolWebSocketTransport
                 }
 
                 typeName = ExtractTypeName(message);
-                
+
                 OnMessageReceived(new MessageReceivedEventArgs
                 {
                     Message = message,
@@ -375,7 +371,7 @@ internal sealed class MessagePackWebSocketClient : INodeToolWebSocketTransport
             }
             else
             {
-                _logger.LogWarning("Failed to deserialize message of type {MessageType}, {Size} bytes", 
+                _logger.LogWarning("Failed to deserialize message of type {MessageType}, {Size} bytes",
                     messageType, data.Length);
             }
         }
@@ -386,6 +382,15 @@ internal sealed class MessagePackWebSocketClient : INodeToolWebSocketTransport
                 SafeError(ex));
         }
     }
+
+    internal static Dictionary<string, object?> CreatePongMessage()
+        => new(StringComparer.Ordinal)
+        {
+            ["type"] = "pong",
+            // MessagePack Int64 values decode to bigint in Node.js. The wire
+            // contract requires a JavaScript number, so encode this as Float64.
+            ["ts"] = (double)DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+        };
 
     /// <summary>
     /// Deserialize MessagePack data through a small routing envelope.

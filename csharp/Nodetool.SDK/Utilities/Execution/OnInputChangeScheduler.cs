@@ -16,12 +16,23 @@ public enum OnInputChangeAction
 /// </summary>
 public sealed class OnInputChangeScheduler
 {
+    private ulong _lastHash;
+    private bool _hasLastHash;
+
     public string LastSignature { get; private set; } = "";
     public bool RerunRequested { get; private set; } = false;
 
     public void Reset(string? signature = null)
     {
         LastSignature = signature ?? "";
+        _hasLastHash = false;
+        RerunRequested = false;
+    }
+
+    internal void Reset(ulong signature)
+    {
+        _lastHash = signature;
+        _hasLastHash = true;
         RerunRequested = false;
     }
 
@@ -33,7 +44,27 @@ public sealed class OnInputChangeScheduler
             return OnInputChangeAction.None;
 
         LastSignature = newSignature;
+        _hasLastHash = false;
+        return InputsChanged(isRunning, restartOnChange);
+    }
 
+    internal OnInputChangeAction NotifyInputs(
+        ulong newSignature,
+        bool isRunning,
+        bool restartOnChange)
+    {
+        if (_hasLastHash && newSignature == _lastHash)
+            return OnInputChangeAction.None;
+
+        _lastHash = newSignature;
+        _hasLastHash = true;
+        return InputsChanged(isRunning, restartOnChange);
+    }
+
+    private OnInputChangeAction InputsChanged(
+        bool isRunning,
+        bool restartOnChange)
+    {
         if (!isRunning)
         {
             RerunRequested = false;
@@ -41,7 +72,9 @@ public sealed class OnInputChangeScheduler
         }
 
         RerunRequested = true;
-        return restartOnChange ? OnInputChangeAction.CancelAndRestart : OnInputChangeAction.QueueRerun;
+        return restartOnChange
+            ? OnInputChangeAction.CancelAndRestart
+            : OnInputChangeAction.QueueRerun;
     }
 
     public bool ConsumeRerunRequested()

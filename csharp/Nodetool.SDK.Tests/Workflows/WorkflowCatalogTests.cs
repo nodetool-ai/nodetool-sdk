@@ -115,6 +115,37 @@ public class WorkflowCatalogTests
         Assert.Equal(1, snapshot.SkippedCount);
     }
 
+    [Theory]
+    [InlineData("duplicate_input_name")]
+    [InlineData("duplicate_output_name")]
+    public async Task DuplicatePublicName_DoesNotHideWorkflow(string code)
+    {
+        var client = new FakeDiscoveryClient
+        {
+            Summaries = [Summary()],
+            Interfaces =
+            [
+                Interface(diagnostics:
+                [
+                    new WorkflowInterfaceDiagnostic
+                    {
+                        Severity = "error",
+                        Code = code,
+                        Message = "A public pin name is duplicated.",
+                        PinName = "shared"
+                    }
+                ])
+            ]
+        };
+        using var catalog = CreateCatalog(client);
+
+        var snapshot = await catalog.RefreshAsync();
+
+        var workflow = Assert.Single(snapshot.Workflows);
+        Assert.Equal(0, snapshot.SkippedCount);
+        Assert.Equal(code, Assert.Single(workflow.Diagnostics).Code);
+    }
+
     private static WorkflowCatalog CreateCatalog(FakeDiscoveryClient client)
         => new(
             client,
