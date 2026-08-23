@@ -174,8 +174,6 @@ public class NodeVlTypeMappingTests
 
     [Theory]
     [InlineData("image", typeof(ImageRef))]
-    [InlineData("audio", typeof(AudioRef))]
-    [InlineData("video", typeof(VideoRef))]
     [InlineData("document", typeof(DocumentRef))]
     [InlineData("asset", typeof(GenericAssetRef))]
     [InlineData("folder", typeof(FolderRef))]
@@ -189,6 +187,18 @@ public class NodeVlTypeMappingTests
 
         Assert.Equal(expectedType, type);
         Assert.IsType(expectedType, defaultValue);
+    }
+
+    [Theory]
+    [InlineData("audio")]
+    [InlineData("video")]
+    public void CompletedMediaOutputs_UseNativeVlPath(string typeName)
+    {
+        var (type, defaultValue) = VlTypeMapping.MapNodeType(
+            new NodeTypeDefinition { Type = typeName });
+
+        Assert.Equal(typeof(VlPath), type);
+        Assert.IsType<VlPath>(defaultValue);
     }
 
     [Theory]
@@ -301,8 +311,8 @@ public class NodeVlTypeMappingTests
                 TypeName = "AudioRef"
             });
 
-        Assert.Equal(typeof(AudioRef), type);
-        Assert.IsType<AudioRef>(defaultValue);
+        Assert.Equal(typeof(VlPath), type);
+        Assert.IsType<VlPath>(defaultValue);
     }
 
     [Fact]
@@ -315,8 +325,8 @@ public class NodeVlTypeMappingTests
                 TypeName = "nodetool.types.AudioRef"
             });
 
-        Assert.Equal(typeof(AudioRef), type);
-        Assert.IsType<AudioRef>(defaultValue);
+        Assert.Equal(typeof(VlPath), type);
+        Assert.IsType<VlPath>(defaultValue);
     }
 
     [Fact]
@@ -330,8 +340,8 @@ public class NodeVlTypeMappingTests
                 TypeArgs = [new NodeTypeDefinition { Type = "video" }]
             });
 
-        Assert.Equal(typeof(Spread<VideoRef>), type);
-        Assert.Empty(Assert.IsType<Spread<VideoRef>>(defaultValue));
+        Assert.Equal(typeof(Spread<VlPath>), type);
+        Assert.Empty(Assert.IsType<Spread<VlPath>>(defaultValue));
     }
 
     [Fact]
@@ -344,7 +354,7 @@ public class NodeVlTypeMappingTests
                 TypeArgs = [new NodeTypeDefinition { Type = "video" }]
             });
 
-        Assert.Equal(typeof(Spread<VideoRef>), type);
-        Assert.Empty(Assert.IsType<Spread<VideoRef>>(defaultValue));
+        Assert.Equal(typeof(Spread<VlPath>), type);
+        Assert.Empty(Assert.IsType<Spread<VlPath>>(defaultValue));
     }
 }

@@ -298,7 +298,7 @@ public class WorkflowVlTypeMappingTests
     }
 
     [Fact]
-    public void AudioWorkflowInput_UsesNativeVlPathWhileOutputStaysTyped()
+    public void AudioWorkflowPins_UseNativeVlPath()
     {
         var metadata = new TypeMetadata { Type = "audio" };
 
@@ -309,8 +309,8 @@ public class WorkflowVlTypeMappingTests
 
         Assert.Equal(typeof(VlPath), inputType);
         Assert.IsType<VlPath>(inputDefault);
-        Assert.Equal(typeof(AssetAudioRef), outputType);
-        Assert.IsType<AssetAudioRef>(outputDefault);
+        Assert.Equal(typeof(VlPath), outputType);
+        Assert.IsType<VlPath>(outputDefault);
     }
 
     [Fact]
@@ -327,6 +327,57 @@ public class WorkflowVlTypeMappingTests
 
         Assert.Equal(typeof(Spread<VlPath>), type);
         Assert.Empty(Assert.IsType<Spread<VlPath>>(defaultValue));
+    }
+
+    [Fact]
+    public void AudioWorkflowOutputList_UsesNativeVlPathSpread()
+    {
+        var metadata = new TypeMetadata
+        {
+            Type = "list",
+            TypeArgs = [new TypeMetadata { Type = "audio" }]
+        };
+
+        var (type, defaultValue) =
+            WorkflowVlTypeMapping.GetTypeAndDefault(metadata);
+
+        Assert.Equal(typeof(Spread<VlPath>), type);
+        Assert.Empty(Assert.IsType<Spread<VlPath>>(defaultValue));
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task NativeMediaOutput_MaterializesInlineVideoAsVlPath()
+    {
+        var cacheDirectory = Path.Combine(
+            Path.GetTempPath(),
+            $"nodetool-sdk-vl-output-{Guid.NewGuid():N}");
+        try
+        {
+            var value = NodeToolValue.From(new Dictionary<string, object?>
+            {
+                ["type"] = "video",
+                ["uri"] = "clip.mp4",
+                ["data"] = new byte[] { 1, 2, 3, 4 }
+            });
+
+            var result = Assert.IsType<VlPath>(
+                await NativeMediaOutputMaterializer.MaterializeAsync(
+                    value,
+                    typeof(VlPath),
+                    "video",
+                    CancellationToken.None,
+                    cacheDirectory));
+
+            Assert.True(File.Exists(result.ToString()));
+            Assert.Equal(
+                new byte[] { 1, 2, 3, 4 },
+                await File.ReadAllBytesAsync(result.ToString()));
+        }
+        finally
+        {
+            if (Directory.Exists(cacheDirectory))
+                Directory.Delete(cacheDirectory, recursive: true);
+        }
     }
 
     [Fact]

@@ -49,8 +49,7 @@ internal static class WorkflowVlTypeMapping
                 GetSpreadTypeAndDefault(metadata, forInput: false),
             "file" or "file_path" => (typeof(string), ""),
             "image" => (typeof(SKImage), null),
-            "audio" => (typeof(AudioRef), new AudioRef()),
-            "video" => (typeof(VideoRef), new VideoRef()),
+            "audio" or "video" => (typeof(VlPath), new VlPath("")),
             "document" => (typeof(DocumentRef), new DocumentRef()),
             "asset" or "asset_ref" => (typeof(GenericAssetRef), new GenericAssetRef()),
             "folder" => (typeof(FolderRef), new FolderRef()),
@@ -59,6 +58,22 @@ internal static class WorkflowVlTypeMapping
             "font" => (typeof(FontRef), new FontRef()),
             _ => GetStructuredTypeAndDefault(metadata)
         };
+    }
+
+    internal static bool TryGetNativeMediaOutputKind(
+        TypeMetadata metadata,
+        out string mediaKind)
+    {
+        var type = metadata.Type?.Trim().ToLowerInvariant();
+        if (type is "list" or "array" or "tuple")
+        {
+            return TryGetNativeMediaOutputKind(
+                metadata.TypeArgs.FirstOrDefault() ?? new TypeMetadata(),
+                out mediaKind);
+        }
+
+        mediaKind = type ?? "";
+        return type is "audio" or "video";
     }
 
     private static (Type Type, object? DefaultValue) GetEnumTypeAndDefault(

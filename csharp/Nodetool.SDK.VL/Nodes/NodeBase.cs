@@ -23,6 +23,7 @@ using Nodetool.SDK.VL.Streaming;
 using Nodetool.SDK.VL.Utilities;
 using SkiaSharp;
 using VL.Lib.Basics.Audio;
+using VlPath = VL.Lib.IO.Path;
 
 namespace Nodetool.SDK.VL.Nodes
 {
@@ -41,6 +42,10 @@ namespace Nodetool.SDK.VL.Nodes
         private readonly Dictionary<string, StringBuilder> _chunkBuffers = new(StringComparer.Ordinal);
         private readonly Dictionary<string, NodeToolAudioSource>
             _audioSourcesByOutputName = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _nativeMediaOutputKinds = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _mediaOutputRequests = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, (string Signature, object Value)> _materializedMediaOutputs = new(StringComparer.Ordinal);
+        private readonly CancellationTokenSource _disposeCts = new();
         private readonly Queue<string> _debugLines = new();
         private const int DebugMaxLines = 30;
         
@@ -112,6 +117,12 @@ namespace Nodetool.SDK.VL.Nodes
                     var (vlType, defaultValue) = MapNodeType(output.Type);
                     var pin = new InternalPin(output.Name, vlType ?? typeof(string), defaultValue);
                     _outputPins[output.Name] = pin;
+                    if (VlTypeMapping.TryGetNativeMediaOutputKind(
+                            output.Type,
+                            out var mediaKind))
+                    {
+                        _nativeMediaOutputKinds[output.Name] = mediaKind;
+                    }
                 }
             }
             foreach (var audioPin in NodeAudioSourcePins.Create(
@@ -1010,6 +1021,21 @@ namespace Nodetool.SDK.VL.Nodes
                             
                             if (outputsSnapshot.TryGetValue(output.Name, out var value))
                             {
+                                if (_nativeMediaOutputKinds.TryGetValue(
+                                        output.Name,
+                                        out var mediaKind))
+                                {
+                                    if (TryGetOrScheduleMediaOutput(
+                                            output.Name,
+                                            value,
+                                            expectedType ?? typeof(VlPath),
+                                            mediaKind,
+                                            out valueToSet))
+                                    {
+                                        outputPin.Value = valueToSet;
+                                    }
+                                    continue;
+                                }
                                 valueToSet = ConvertNodeToolValueToExpectedType(value, expectedType ?? typeof(string));
                                 outputPin.Value = valueToSet;
                             }
@@ -1033,6 +1059,94 @@ namespace Nodetool.SDK.VL.Nodes
                 {
                     _lastError = $"Output update error: {VlLog.SafeError(ex)}";
                 }
+            }
+        }
+
+        private bool TryGetOrScheduleMediaOutput(
+            string pinName,
+            NodeToolValue value,
+            Type expectedType,
+            string mediaKind,
+            out object? materialized)
+        {
+            var signature = value.ToJsonString();
+            lock (_lock)
+            {
+                if (_materializedMediaOutputs.TryGetValue(pinName, out var cached) &&
+                    string.Equals(cached.Signature, signature, StringComparison.Ordinal))
+                {
+                    materialized = cached.Value;
+                    return true;
+                }
+
+                if (_mediaOutputRequests.TryGetValue(pinName, out var requested) &&
+                    string.Equals(requested, signature, StringComparison.Ordinal))
+                {
+                    materialized = null;
+                    return false;
+                }
+
+                _mediaOutputRequests[pinName] = signature;
+            }
+
+            _ = MaterializeMediaOutputAsync(
+                pinName,
+                value,
+                expectedType,
+                mediaKind,
+                signature,
+                _disposeCts.Token);
+            materialized = null;
+            return false;
+        }
+
+        private async Task MaterializeMediaOutputAsync(
+            string pinName,
+            NodeToolValue value,
+            Type expectedType,
+            string mediaKind,
+            string signature,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                var materialized = await NativeMediaOutputMaterializer
+                    .MaterializeAsync(
+                        value,
+                        expectedType,
+                        mediaKind,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                lock (_lock)
+                {
+                    if (_isDisposed ||
+                        !_mediaOutputRequests.TryGetValue(pinName, out var current) ||
+                        !string.Equals(current, signature, StringComparison.Ordinal))
+                    {
+                        return;
+                    }
+                    _materializedMediaOutputs[pinName] = (signature, materialized);
+                }
+                InvalidateOutputs();
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // Node disposal cancels outstanding media materialization.
+            }
+            catch (Exception ex)
+            {
+                lock (_lock)
+                {
+                    if (_mediaOutputRequests.TryGetValue(pinName, out var current) &&
+                        string.Equals(current, signature, StringComparison.Ordinal))
+                    {
+                        _mediaOutputRequests.Remove(pinName);
+                        _lastError =
+                            $"Failed to materialize {mediaKind} output '{pinName}': " +
+                            VlLog.SafeError(ex);
+                    }
+                }
+                InvalidateOutputs();
             }
         }
 
@@ -1181,10 +1295,15 @@ namespace Nodetool.SDK.VL.Nodes
         /// </summary>
         public void Dispose()
         {
+            if (_isDisposed)
+                return;
+
             // If VL recreates nodes during patch edits, clearing outputs here will look like a "reset"
             // even though the user didn't change inputs. Keep the instance state intact on dispose.
             _isDisposed = true;
+            try { _disposeCts.Cancel(); } catch { /* ignore */ }
             _ = CancelActiveRunAsync();
+            _disposeCts.Dispose();
         }
 
         /// <summary>
