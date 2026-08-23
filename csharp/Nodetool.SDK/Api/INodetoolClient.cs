@@ -139,14 +139,4 @@ public interface INodetoolClient :
     
     #endregion
 
-    #region Configuration
-    
-    /// <summary>
-    /// Configure the client with base URL and authentication
-    /// </summary>
-    /// <param name="baseUrl">The Nodetool API base URL</param>
-    /// <param name="apiKey">Optional API key for authentication</param>
-    void Configure(string baseUrl, string? apiKey = null);
-    
-    #endregion
 }

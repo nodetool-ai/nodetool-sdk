@@ -178,21 +178,10 @@ internal sealed class NodeToolExecutionClient : INodeToolExecutionClient
     }
 
     /// <inheritdoc/>
-    public Task<IExecutionSession> ExecuteWorkflowAsync(
-        string workflowId,
-        Dictionary<string, object>? inputs = null,
-        CancellationToken cancellationToken = default)
-        => ExecuteWorkflowAsync(
-            workflowId,
-            inputs,
-            executionOptions: null,
-            cancellationToken);
-
-    /// <inheritdoc/>
     public async Task<IExecutionSession> ExecuteWorkflowAsync(
         string workflowId,
-        Dictionary<string, object>? inputs,
-        WorkflowExecutionOptions? executionOptions,
+        Dictionary<string, object>? inputs = null,
+        WorkflowExecutionOptions? executionOptions = null,
         CancellationToken cancellationToken = default)
     {
         // Pre-bind the client-generated job ID before sending. The current worker protocol
@@ -261,18 +250,7 @@ internal sealed class NodeToolExecutionClient : INodeToolExecutionClient
     public async Task<IExecutionSession> ExecuteNodeAsync(
         string nodeType,
         Dictionary<string, object>? inputs = null,
-        CancellationToken cancellationToken = default)
-        => await ExecuteNodeAsync(
-            nodeType,
-            inputs,
-            executionOptions: null,
-            cancellationToken).ConfigureAwait(false);
-
-    /// <inheritdoc/>
-    public async Task<IExecutionSession> ExecuteNodeAsync(
-        string nodeType,
-        Dictionary<string, object>? inputs,
-        WorkflowExecutionOptions? executionOptions,
+        WorkflowExecutionOptions? executionOptions = null,
         CancellationToken cancellationToken = default)
     {
         // Create a simple graph with just this node

@@ -599,16 +599,12 @@ namespace Nodetool.SDK.VL.Factories
                 var modelCatalogTask = VlModelCatalogService.RefreshAsync(
                     forceRefresh,
                     modelTimeout.Token);
-                var options = new NodetoolOptions
-                {
-                    BaseUrl = apiBase,
-                    ApiKey = NodeToolClientProvider.CurrentAuthToken
-                };
                 try
                 {
                     metadataService.Configure(
                         apiClient,
-                        options);
+                        new Uri(apiBase),
+                        NodeToolClientProvider.CurrentAuthToken);
                 }
                 catch (ObjectDisposedException)
                     when (!ownsMetadataService)
@@ -618,7 +614,8 @@ namespace Nodetool.SDK.VL.Factories
                     ownsMetadataService = true;
                     metadataService.Configure(
                         apiClient,
-                        options);
+                        new Uri(apiBase),
+                        NodeToolClientProvider.CurrentAuthToken);
                 }
 
                 List<WorkflowDetail> workflows;
@@ -638,7 +635,8 @@ namespace Nodetool.SDK.VL.Factories
                     ownsMetadataService = true;
                     metadataService.Configure(
                         apiClient,
-                        options);
+                        new Uri(apiBase),
+                        NodeToolClientProvider.CurrentAuthToken);
                     workflows = await metadataService
                         .FetchWorkflowMetadataAsync(
                             timeout.Token,

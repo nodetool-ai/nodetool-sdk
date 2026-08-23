@@ -20,14 +20,25 @@ internal sealed class NodetoolClient : INodetoolClient
     private readonly ILogger<NodetoolClient>? _logger;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly NodeToolReadRetryPolicy _readRetryPolicy;
-    private Uri _baseAddress = new(NodetoolConstants.Defaults.BaseUrl);
+    private readonly Uri _baseAddress;
     private string? _apiKey;
     
     public NodetoolClient(
+        Uri baseAddress,
+        string? apiKey = null,
         HttpClient? httpClient = null,
         ILogger<NodetoolClient>? logger = null,
         NodeToolReadRetryPolicy? readRetryPolicy = null)
     {
+        ArgumentNullException.ThrowIfNull(baseAddress);
+        _baseAddress = baseAddress.AbsoluteUri.EndsWith(
+            "/",
+            StringComparison.Ordinal)
+            ? baseAddress
+            : new Uri($"{baseAddress.AbsoluteUri}/");
+        _apiKey = string.IsNullOrWhiteSpace(apiKey)
+            ? null
+            : apiKey.Trim();
         _httpClient = httpClient ?? new HttpClient();
         _ownsHttpClient = httpClient == null;
         if (_ownsHttpClient)
@@ -46,38 +57,6 @@ internal sealed class NodetoolClient : INodetoolClient
             PropertyNameCaseInsensitive = true,
             WriteIndented = false
         };
-        
-        // Set default configuration
-        Configure(NodetoolConstants.Defaults.BaseUrl);
-    }
-
-    /// <summary>
-    /// Creates an HTTP client configured for an explicit NodeTool API endpoint.
-    /// </summary>
-    public NodetoolClient(
-        Uri baseAddress,
-        string? apiKey = null,
-        HttpClient? httpClient = null,
-        ILogger<NodetoolClient>? logger = null,
-        NodeToolReadRetryPolicy? readRetryPolicy = null)
-        : this(httpClient, logger, readRetryPolicy)
-    {
-        ArgumentNullException.ThrowIfNull(baseAddress);
-        Configure(baseAddress.AbsoluteUri, apiKey);
-    }
-
-    public void Configure(string baseUrl, string? apiKey = null)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(baseUrl);
-        var parsedBaseAddress = new Uri(baseUrl, UriKind.Absolute);
-        _baseAddress = parsedBaseAddress.AbsoluteUri.EndsWith(
-            "/",
-            StringComparison.Ordinal)
-            ? parsedBaseAddress
-            : new Uri($"{parsedBaseAddress.AbsoluteUri}/");
-        _apiKey = string.IsNullOrWhiteSpace(apiKey)
-            ? null
-            : apiKey.Trim();
 
         _logger?.LogDebug(
             "Configured Nodetool client: {BaseUrl}",

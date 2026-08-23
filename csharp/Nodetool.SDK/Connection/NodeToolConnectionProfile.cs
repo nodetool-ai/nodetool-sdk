@@ -25,7 +25,7 @@ public sealed record NodeToolConnectionProfile
         => WorkerWebSocketUrl ??
            NodeToolEndpointResolver.DeriveWebSocketUrl(ServerUrl);
 
-    public NodeToolClientOptions ToClientOptions()
+    internal NodeToolClientOptions ToClientOptions()
         => new()
         {
             WorkerWebSocketUrl = ResolveWorkerWebSocketUrl(),

@@ -464,6 +464,7 @@ public static class NodeToolClientProvider
         public bool IsConnected => false;
         public string ConnectionStatus => "disconnected";
         public string? LastError => NodeToolClientProvider.LastError;
+        public string? ExecutionTargetId => null;
         public event Action<string>? ConnectionStatusChanged;
 
         public Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
@@ -474,60 +475,23 @@ public static class NodeToolClientProvider
 
         public Task DisconnectAsync() => Task.CompletedTask;
 
-        public Task<IExecutionSession> ExecuteWorkflowAsync(string workflowId, Dictionary<string, object>? inputs = null, CancellationToken cancellationToken = default)
+        public Task<IExecutionSession> ExecuteWorkflowAsync(string workflowId, Dictionary<string, object>? inputs = null, WorkflowExecutionOptions? executionOptions = null, CancellationToken cancellationToken = default)
             => Task.FromException<IExecutionSession>(new InvalidOperationException("Not connected."));
 
-        public Task<IExecutionSession> ExecuteWorkflowByNameAsync(string workflowName, Dictionary<string, object>? inputs = null, CancellationToken cancellationToken = default)
-            => Task.FromException<IExecutionSession>(new InvalidOperationException("Not connected."));
-
-        public Task<IExecutionSession> ExecuteWorkflowByNameAsync(string workflowName, string inputName, object? inputValue, CancellationToken cancellationToken = default)
-            => Task.FromException<IExecutionSession>(new InvalidOperationException("Not connected."));
-
-        public Task<IExecutionSession> ExecuteWorkflowByNameAsync(string workflowName, CancellationToken cancellationToken = default, params (string Name, object? Value)[] inputs)
-            => Task.FromException<IExecutionSession>(new InvalidOperationException("Not connected."));
-
-        public Task<IExecutionSession> ExecuteGraphAsync(Nodetool.SDK.Types.Graph graph, Dictionary<string, object>? inputs = null, CancellationToken cancellationToken = default)
-            => Task.FromException<IExecutionSession>(new InvalidOperationException("Not connected."));
-
-        public Task<IExecutionSession> ExecuteNodeAsync(string nodeType, Dictionary<string, object>? inputs = null, CancellationToken cancellationToken = default)
-            => Task.FromException<IExecutionSession>(new InvalidOperationException("Not connected."));
-
-        public Task<List<NodeMetadataResponse>> GetNodeTypesAsync(CancellationToken cancellationToken = default)
-            => Task.FromException<List<NodeMetadataResponse>>(new InvalidOperationException("Not connected."));
-
-        public Task<NodeTypeInventoryResponse> GetNodeTypeInventoryAsync(
-            int cursor = 0,
-            int limit = 100,
+        public Task<IExecutionSession> ExecuteGraphAsync(
+            Nodetool.SDK.Types.Graph graph,
+            Dictionary<string, object>? inputs = null,
             CancellationToken cancellationToken = default)
-            => Task.FromException<NodeTypeInventoryResponse>(new InvalidOperationException("Not connected."));
+            => Task.FromException<IExecutionSession>(
+                new InvalidOperationException("Not connected."));
 
-        public Task<NodeMetadataResponse?> GetNodeAsync(string nodeType, CancellationToken cancellationToken = default)
-            => Task.FromException<NodeMetadataResponse?>(new InvalidOperationException("Not connected."));
-
-        public Task<List<WorkflowResponse>> GetWorkflowsAsync(CancellationToken cancellationToken = default)
-            => Task.FromException<List<WorkflowResponse>>(new InvalidOperationException("Not connected."));
-
-        public Task<WorkflowResponse?> GetWorkflowAsync(string workflowId, CancellationToken cancellationToken = default)
-            => Task.FromException<WorkflowResponse?>(new InvalidOperationException("Not connected."));
-
-        public Task<List<WorkflowSummaryResponse>> GetWorkflowSummariesAsync(CancellationToken cancellationToken = default)
-            => Task.FromException<List<WorkflowSummaryResponse>>(new InvalidOperationException("Not connected."));
-
-        public Task<WorkflowInterfaceResponse> GetWorkflowInterfaceAsync(string workflowId, CancellationToken cancellationToken = default)
-            => Task.FromException<WorkflowInterfaceResponse>(new InvalidOperationException("Not connected."));
-
-        public Task<WorkflowInterfacesResponse> GetWorkflowInterfacesAsync(IReadOnlyCollection<string> workflowIds, CancellationToken cancellationToken = default)
-            => Task.FromException<WorkflowInterfacesResponse>(new InvalidOperationException("Not connected."));
-
-        public Task<List<AssetResponse>> GetAssetsAsync(
-            string? contentType = null,
-            string? parentId = null,
-            int pageSize = 10000,
+        public Task<IExecutionSession> ExecuteNodeAsync(
+            string nodeType,
+            Dictionary<string, object>? inputs = null,
+            WorkflowExecutionOptions? executionOptions = null,
             CancellationToken cancellationToken = default)
-            => Task.FromException<List<AssetResponse>>(new InvalidOperationException("Not connected."));
-
-        public Task<AssetResponse?> GetAssetAsync(string assetId, CancellationToken cancellationToken = default)
-            => Task.FromException<AssetResponse?>(new InvalidOperationException("Not connected."));
+            => Task.FromException<IExecutionSession>(
+                new InvalidOperationException("Not connected."));
 
         public void Dispose() { }
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;

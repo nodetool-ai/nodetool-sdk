@@ -31,7 +31,23 @@ public sealed record WorkflowExecutionOptions(
     WorkflowPersistence Persistence = WorkflowPersistence.Job,
     WorkflowEventDetail EventDetail = WorkflowEventDetail.Full,
     WorkflowAssetPersistence AssetPersistence =
+        WorkflowAssetPersistence.Temporary)
+{
+    public static WorkflowExecutionOptions Durable { get; } = new(
+        WorkflowPersistence.Job,
+        WorkflowEventDetail.Full,
+        WorkflowAssetPersistence.Auto);
+
+    public static WorkflowExecutionOptions Interactive { get; } = new(
+        WorkflowPersistence.Session,
+        WorkflowEventDetail.Outputs,
         WorkflowAssetPersistence.Temporary);
+
+    public static WorkflowExecutionOptions Ephemeral { get; } = new(
+        WorkflowPersistence.Session,
+        WorkflowEventDetail.Terminal,
+        WorkflowAssetPersistence.Temporary);
+}
 
 public enum WorkflowPersistence
 {

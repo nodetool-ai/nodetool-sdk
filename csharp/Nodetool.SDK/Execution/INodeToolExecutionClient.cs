@@ -27,7 +27,7 @@ public interface INodeToolExecutionClient :
     /// Identity issued by the connected server for capacity-aware execution
     /// preflight. Null until a supporting server announces it.
     /// </summary>
-    string? ExecutionTargetId => null;
+    string? ExecutionTargetId { get; }
 
     /// <summary>
     /// Connect to the NodeTool server.
@@ -51,17 +51,8 @@ public interface INodeToolExecutionClient :
     Task<IExecutionSession> ExecuteWorkflowAsync(
         string workflowId,
         Dictionary<string, object>? inputs = null,
+        WorkflowExecutionOptions? executionOptions = null,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Execute a workflow with additive run-level persistence and event controls.
-    /// </summary>
-    Task<IExecutionSession> ExecuteWorkflowAsync(
-        string workflowId,
-        Dictionary<string, object>? inputs,
-        WorkflowExecutionOptions? executionOptions,
-        CancellationToken cancellationToken = default)
-        => ExecuteWorkflowAsync(workflowId, inputs, cancellationToken);
 
     /// <summary>
     /// Execute a workflow with a graph definition.
@@ -85,18 +76,8 @@ public interface INodeToolExecutionClient :
     Task<IExecutionSession> ExecuteNodeAsync(
         string nodeType,
         Dictionary<string, object>? inputs = null,
+        WorkflowExecutionOptions? executionOptions = null,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Execute a single node with additive run-level persistence and event
-    /// controls.
-    /// </summary>
-    Task<IExecutionSession> ExecuteNodeAsync(
-        string nodeType,
-        Dictionary<string, object>? inputs,
-        WorkflowExecutionOptions? executionOptions,
-        CancellationToken cancellationToken = default)
-        => ExecuteNodeAsync(nodeType, inputs, cancellationToken);
 
     /// <summary>
     /// Event fired when connection status changes.

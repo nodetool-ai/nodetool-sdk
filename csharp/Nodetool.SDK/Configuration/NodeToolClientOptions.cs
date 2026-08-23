@@ -6,7 +6,7 @@ namespace Nodetool.SDK.Configuration;
 /// Important: library code should not hardcode localhost defaults.
 /// Callers (console/Unity/VL) must provide explicit endpoints.
 /// </summary>
-public sealed class NodeToolClientOptions
+internal sealed class NodeToolClientOptions
 {
     public required Uri WorkerWebSocketUrl { get; init; }
 

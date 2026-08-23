@@ -33,7 +33,10 @@ public class WorkflowMetadataService : IDisposable
 
     public WorkflowMetadataService(
         ILogger<WorkflowMetadataService>? logger = null)
-        : this(new NodetoolClient(), logger, ownsClient: true)
+        : this(
+            new NodetoolClient(new Uri(NodetoolConstants.Defaults.BaseUrl)),
+            logger,
+            ownsClient: true)
     {
     }
 
@@ -46,41 +49,22 @@ public class WorkflowMetadataService : IDisposable
         _logger = logger;
         _ownsClient = ownsClient;
         
-        // Configure with default base URL - can be overridden by calling Configure
-        _client.Configure(NodetoolConstants.Defaults.BaseUrl);
         _catalog = CreateCatalog(_cacheScope);
         
         _logger?.LogDebug("WorkflowMetadataService initialized with base URL: {BaseUrl}", NodetoolConstants.Defaults.BaseUrl);
     }
 
-    /// <summary>
-    /// Configure the service with custom options
-    /// </summary>
-    public void Configure(NodetoolOptions options)
-        => Configure(
-            _client,
-            options,
-            configureClient: true);
-
     internal void Configure(
         INodetoolClient client,
-        NodetoolOptions options)
-        => Configure(
-            client,
-            options,
-            configureClient: false);
-
-    private void Configure(
-        INodetoolClient client,
-        NodetoolOptions options,
-        bool configureClient)
+        Uri apiBaseUrl,
+        string? authToken)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(client);
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(apiBaseUrl);
         var nextCacheScope = CreateCacheScope(
-            options.BaseUrl,
-            options.ApiKey);
+            apiBaseUrl.AbsoluteUri,
+            authToken);
         var configurationChanged =
             !string.Equals(
                 _cacheScope,
@@ -90,8 +74,6 @@ public class WorkflowMetadataService : IDisposable
                 _client,
                 client);
 
-        if (configureClient)
-            client.Configure(options.BaseUrl, options.ApiKey);
         if (!configurationChanged)
             return;
 
@@ -99,7 +81,7 @@ public class WorkflowMetadataService : IDisposable
         var disposePreviousClient = _ownsClient &&
                                     !ReferenceEquals(previousClient, client);
         _client = client;
-        _ownsClient = configureClient && _ownsClient;
+        _ownsClient = false;
         _cacheScope = nextCacheScope;
         _catalog.Dispose();
         _catalog = CreateCatalog(_cacheScope);
