@@ -28,7 +28,11 @@ namespace Nodetool.SDK.VL.Factories
         // Matches the HTTP client's own timeout; a cold server (first metadata
         // build, Python bridge spawn) legitimately needs more than 10 seconds.
         private static readonly TimeSpan DiscoveryTimeout = TimeSpan.FromSeconds(30);
-        private static readonly TimeSpan InitialSnapshotGrace = TimeSpan.FromSeconds(5);
+        // Full metadata can be several megabytes. The first factory must not
+        // publish an empty snapshot merely because a healthy server needs more
+        // than five seconds to serialize and transfer it.
+        private static readonly TimeSpan InitialSnapshotGrace =
+            DiscoveryTimeout + TimeSpan.FromSeconds(1);
         private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan RefreshDebounce = TimeSpan.FromMilliseconds(250);
         private static readonly ISubject<object> FactoryInvalidated =
@@ -603,26 +607,10 @@ namespace Nodetool.SDK.VL.Factories
             var client = await NodeToolClientProvider
                 .GetApiClientAsync(timeout.Token)
                 .ConfigureAwait(false);
-            using var modelTimeout =
-                CancellationTokenSource.CreateLinkedTokenSource(
-                    cancellationToken);
-            modelTimeout.CancelAfter(TimeSpan.FromSeconds(5));
-            var modelCatalogTask = VlModelCatalogService.RefreshAsync(
+            VlModelCatalogService.RefreshInBackground(
                 force: false,
-                modelTimeout.Token);
+                cancellationToken);
             var nodes = await client.GetNodeTypesAsync(timeout.Token).ConfigureAwait(false);
-            // Best-effort: the catalog endpoint enumerates provider models on the
-            // server and can be slow. Nodes don't need it — model enums fill in
-            // on the next catalog refresh, which invalidates the factory anyway.
-            try
-            {
-                await modelCatalogTask.ConfigureAwait(false);
-            }
-            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-            {
-                VlLog.Debug(
-                    $"NodesFactory: model catalog refresh skipped: {VlLog.SafeError(ex)}");
-            }
             return nodes?.ToImmutableList() ?? ImmutableList<NodeMetadataResponse>.Empty;
         }
 

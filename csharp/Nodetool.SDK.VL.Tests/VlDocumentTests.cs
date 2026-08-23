@@ -2,6 +2,7 @@ using NUnit.Framework;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.Loader;
+using System.Text.Json;
 using System.Xml.Linq;
 using VL.TestFramework;
 
@@ -87,18 +88,26 @@ public sealed class VlDocumentTests
         => CompileDocumentAsync("vvvv/help/Nodetool_Help.vl");
 
     [Test]
-    public async Task LiveCapitalizeTextNodeReferenceCompilesWhenServerIsAvailable()
+    public async Task LiveDiscoveryReferencesCompileWhenServerIsAvailable()
     {
         using var client = new HttpClient
         {
-            Timeout = TimeSpan.FromSeconds(2)
+            Timeout = TimeSpan.FromSeconds(30)
         };
+        var metadataJson = "";
+        var workflowsJson = "";
         try
         {
             using var response = await client.GetAsync(
                 "http://127.0.0.1:7777/api/nodes/metadata?fields=summary");
             if (!response.IsSuccessStatusCode)
                 Assert.Ignore("The local NodeTool server is not available.");
+            metadataJson = await response.Content.ReadAsStringAsync();
+            using var workflowsResponse = await client.GetAsync(
+                "http://127.0.0.1:7777/api/sdk/v1/workflows?limit=100");
+            if (!workflowsResponse.IsSuccessStatusCode)
+                Assert.Ignore("The local NodeTool workflow API is not available.");
+            workflowsJson = await workflowsResponse.Content.ReadAsStringAsync();
         }
         catch (HttpRequestException)
         {
@@ -109,8 +118,111 @@ public sealed class VlDocumentTests
             Assert.Ignore("The local NodeTool server is not available.");
         }
 
-        await CompileDocumentAsync(
-            "vvvv-tests/CapitalizeText_Regression.vl");
+        using var metadata = JsonDocument.Parse(metadataJson);
+        var firstNode = metadata.RootElement
+            .EnumerateArray()
+            .First(node =>
+                node.TryGetProperty("node_type", out var nodeType) &&
+                !string.IsNullOrWhiteSpace(nodeType.GetString()) &&
+                node.TryGetProperty("namespace", out var nodeNamespace) &&
+                !string.IsNullOrWhiteSpace(nodeNamespace.GetString()));
+        var nodeTypeName = firstNode.GetProperty("node_type").GetString()!;
+        var nodeNamespaceName = firstNode.GetProperty("namespace").GetString()!;
+        var nodeName = nodeTypeName.Split('.').Last()
+            .Replace("_", "", StringComparison.Ordinal)
+            .Replace("-", "", StringComparison.Ordinal);
+        using var workflows = JsonDocument.Parse(workflowsJson);
+        var workflowName = workflows.RootElement
+            .GetProperty("workflows")
+            .EnumerateArray()
+            .GroupBy(workflow => SanitizeNodeName(
+                workflow.GetProperty("name").GetString() ?? ""))
+            .First(group =>
+                !string.IsNullOrWhiteSpace(group.Key) &&
+                group.Count() == 1)
+            .Key;
+
+        var templatePath = Path.Combine(
+            _repoRoot,
+            "vvvv-tests",
+            "CapitalizeText_Regression.vl");
+        var document = XDocument.Load(templatePath);
+        var dynamicNode = document.Descendants().Single(element =>
+            element.Name.LocalName == "Node" &&
+            element.Elements().Any(child =>
+                child.Name.LocalName == "NodeReference" &&
+                child.Descendants().Any(reference =>
+                    reference.Name.LocalName == "Choice" &&
+                    (string?)reference.Attribute("Kind") == "ProcessNode")));
+        var nodeReference = dynamicNode.Elements().Single(element =>
+            element.Name.LocalName == "NodeReference");
+        nodeReference.SetAttributeValue(
+            "LastCategoryFullName",
+            $"Nodetool Nodes.{nodeNamespaceName}");
+        var categoryReferences = nodeReference.Descendants()
+            .Where(element => element.Name.LocalName == "CategoryReference")
+            .ToArray();
+        var namespaceParts = nodeNamespaceName.Split('.');
+        Assert.That(
+            categoryReferences.Length,
+            Is.EqualTo(namespaceParts.Length + 1));
+        for (var index = 0; index < namespaceParts.Length; index++)
+            categoryReferences[index + 1].SetAttributeValue(
+                "Name",
+                namespaceParts[index]);
+        nodeReference.Descendants().Single(element =>
+                element.Name.LocalName == "Choice" &&
+                (string?)element.Attribute("Kind") == "ProcessNode")
+            .SetAttributeValue("Name", nodeName);
+        dynamicNode.Elements()
+            .Where(element => element.Name.LocalName == "Pin")
+            .Remove();
+        var workflowNode = new XElement(dynamicNode);
+        workflowNode.SetAttributeValue("Id", "LiveWorkflowDiscoveryNode");
+        var workflowReference = workflowNode.Elements().Single(element =>
+            element.Name.LocalName == "NodeReference");
+        workflowReference.SetAttributeValue(
+            "LastCategoryFullName",
+            "Nodetool Workflows");
+        var workflowCategories = workflowReference.Descendants()
+            .Where(element => element.Name.LocalName == "CategoryReference")
+            .ToArray();
+        workflowCategories[0].SetAttributeValue("Name", "Nodetool Workflows");
+        workflowCategories.Skip(1).Remove();
+        workflowReference.Descendants().Single(element =>
+                element.Name.LocalName == "Choice" &&
+                (string?)element.Attribute("Kind") == "ProcessNode")
+            .SetAttributeValue("Name", workflowName);
+        dynamicNode.AddAfterSelf(workflowNode);
+
+        var generatedPath = Path.Combine(
+            _repoRoot,
+            "vvvv-tests",
+            ".LiveDiscovery_Regression.vl");
+        try
+        {
+            document.Save(generatedPath);
+            await _environment!.LoadAndTestAsync(
+                generatedPath,
+                runEntryPoint: false);
+        }
+        finally
+        {
+            File.Delete(generatedPath);
+        }
+
+        static string SanitizeNodeName(string name)
+        {
+            var chars = name.Select(character =>
+                    char.IsLetterOrDigit(character) || character == '_'
+                        ? character
+                        : '_')
+                .ToArray();
+            var result = new string(chars);
+            while (result.Contains("__", StringComparison.Ordinal))
+                result = result.Replace("__", "_", StringComparison.Ordinal);
+            return result.Trim('_');
+        }
     }
 
     [Test]
