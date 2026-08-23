@@ -89,6 +89,11 @@ public sealed class VlDocumentTests
         => CompileDocumentAsync("vvvv/help/Nodetool_Help.vl");
 
     [Test]
+    [Explicit("Requires the local NodeTool server and Test.vl workflow fixtures.")]
+    public Task LocalTestDocumentCompilesWithoutErrors()
+        => CompileDocumentAsync("Test.vl");
+
+    [Test]
     public async Task LiveDiscoveryReferencesCompileWhenServerIsAvailable()
     {
         using var client = new HttpClient

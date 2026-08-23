@@ -191,24 +191,6 @@
           <Pad Id="DLIyhgr9v79PvGDiX4zx4b" Comment="Status" Bounds="41,690,212,55" ShowValueBox="true" isIOBox="true" />
           <Pad Id="TlOhxddTX4JPxBLrvzmoop" Comment="ProcessingSummary" Bounds="61,670,140,15" ShowValueBox="true" isIOBox="true" />
           <Pad Id="VL0h6MXFCOZLQtW9BRApnG" Comment="WorkflowCount" Bounds="81,650,35,15" ShowValueBox="true" isIOBox="true" />
-          <Node Bounds="-398,450,125,19" Id="Hv0IBBY8NR4ObXdg5xQqMJ">
-            <p:NodeReference LastCategoryFullName="Nodetool Workflows" LastDependency="VL.Nodetool.vl">
-              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-              <CategoryReference Kind="Category" Name="Nodetool Workflows" />
-              <Choice Kind="ProcessNode" Name="SDK_Test_Cancellation" />
-            </p:NodeReference>
-            <Pin Id="I7RvTBClEhgLC0GXscMhVr" Name="Run" Kind="InputPin" />
-            <Pin Id="HDZF3YXJqmJPFGAsQNB5ok" Name="Cancel" Kind="InputPin" />
-            <Pin Id="L4Wr16rPsgiP4AqIi3mHBj" Name="AutoRun" Kind="InputPin" />
-            <Pin Id="KXzrduVkw28OC4ZHnE1MS7" Name="RestartOnChange" Kind="InputPin" />
-            <Pin Id="TywMnpdByx8NCmmfMMP4DA" Name="ExecutionTimeoutSeconds" Kind="InputPin" />
-            <Pin Id="FipYcVCE4Y9P3MbSIUhe5x" Name="str" Kind="InputPin" />
-            <Pin Id="AbbaQ5pJND1LNQuZZbHPOV" Name="IsRunning" Kind="OutputPin" />
-            <Pin Id="SmFprenLOSdOGjo1kXR3Jd" Name="Execution Time" Kind="OutputPin" IsHidden="true" />
-            <Pin Id="MjYgt91pC4LN5ovc2KE6YW" Name="Error" Kind="OutputPin" />
-            <Pin Id="JFHMkbO5fdIMUWYSIANi6i" Name="Debug" Kind="OutputPin" IsHidden="true" />
-            <Pin Id="Fj7JQmnXfy5PJFhzxctUWk" Name="str out" Kind="OutputPin" />
-          </Node>
           <Node Bounds="-954,670,141,19" Id="DIvWlTiG2fXPxl0ICwuuPu">
             <p:NodeReference LastCategoryFullName="Nodetool Workflows" LastDependency="VL.Nodetool.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -262,16 +244,6 @@
               <p:buttonmode p:Assembly="VL.UI.Forms" p:Type="VL.HDE.PatchEditor.Editors.ButtonModeEnum">Bang</p:buttonmode>
             </p:ValueBoxSettings>
           </Pad>
-          <Node Bounds="-818,620,75,19" Id="Sh2Uw5uvi7zNISAn0ajyTr">
-            <p:NodeReference LastCategoryFullName="Graphics.Skia.IO" LastDependency="VL.Skia.vl">
-              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-              <Choice Kind="ProcessAppFlag" Name="ImageReader" />
-            </p:NodeReference>
-            <Pin Id="IFZctggVQnALNWAnSxbL8o" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="LQsiTWt2EM1LnGXU4Myslz" Name="Filename" Kind="InputPin" />
-            <Pin Id="SRVTS3zpIIrOlmH52MdabY" Name="Load" Kind="InputPin" />
-            <Pin Id="MSbIslwcqx8L62LvHhkhi8" Name="Output" Kind="OutputPin" />
-          </Node>
           <Pad Id="Pe4Gj3E6J9GLb8OPmdF1kc" Comment="IsRunning" Bounds="-367,890,35,35" ShowValueBox="true" isIOBox="true">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Boolean" />
@@ -607,30 +579,6 @@
             <Pin Id="OhEyqy0cqteMn9w5xxADLG" Name="Debug" Kind="OutputPin" IsHidden="true" />
             <Pin Id="EpOckwTvVylPglPgfugd2X" Name="max_steps" Kind="InputPin" />
           </Node>
-          <Pad Id="VAvRAmS3awfPmISyIQDc3P" Comment="model" Bounds="355,1476,174,15" ShowValueBox="true" isIOBox="true" Value="gemma3:4b">
-            <p:TypeAnnotation LastCategoryFullName="Nodetool.SDK.VL.Utilities" LastDependency="VL.Nodetool.vl">
-              <Choice Kind="TypeFlag" Name="ModelDynamicEnum`1" />
-              <p:TypeArguments>
-                <TypeReference LastCategoryFullName="Nodetool.SDK.VL.Utilities" LastDependency="VL.Nodetool.vl">
-                  <Choice Kind="TypeFlag" Name="EnumId`4" />
-                  <p:TypeArguments>
-                    <TypeReference LastCategoryFullName="Nodetool.SDK.VL.Utilities" LastDependency="VL.Nodetool.vl">
-                      <Choice Kind="TypeFlag" Name="E40" />
-                    </TypeReference>
-                    <TypeReference LastCategoryFullName="Nodetool.SDK.VL.Utilities" LastDependency="VL.Nodetool.vl">
-                      <Choice Kind="TypeFlag" Name="EA5" />
-                    </TypeReference>
-                    <TypeReference LastCategoryFullName="Nodetool.SDK.VL.Utilities" LastDependency="VL.Nodetool.vl">
-                      <Choice Kind="TypeFlag" Name="EA4" />
-                    </TypeReference>
-                    <TypeReference LastCategoryFullName="Nodetool.SDK.VL.Utilities" LastDependency="VL.Nodetool.vl">
-                      <Choice Kind="TypeFlag" Name="E19" />
-                    </TypeReference>
-                  </p:TypeArguments>
-                </TypeReference>
-              </p:TypeArguments>
-            </p:TypeAnnotation>
-          </Pad>
           <Pad Id="N4Dnn4i4yUMLgBPf3z5kME" Comment="prompt" Bounds="416,1445,35,15" ShowValueBox="true" isIOBox="true" Value="33 444">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
@@ -678,30 +626,6 @@
           </Node>
           <Pad Id="SNHU0gOgnLgQC69tNlvwVH" Comment="" Bounds="83,1690,207,310" ShowValueBox="true" isIOBox="true" />
           <Pad Id="B3u4yJpQXjDO0l88NrELa8" Comment="IsRunning" Bounds="608,1491,35,35" ShowValueBox="true" isIOBox="true" />
-          <Pad Id="UO6uBEuHM0dL1cjK8gSLwu" Comment="mode" Bounds="426,1360,51,15" ShowValueBox="true" isIOBox="true" Value="loop">
-            <p:TypeAnnotation LastCategoryFullName="Nodetool.SDK.VL.Utilities" LastDependency="VL.Nodetool.vl">
-              <Choice Kind="TypeFlag" Name="WorkflowDynamicEnum`1" />
-              <p:TypeArguments>
-                <TypeReference LastCategoryFullName="Nodetool.SDK.VL.Utilities" LastDependency="VL.Nodetool.vl">
-                  <Choice Kind="TypeFlag" Name="EnumId`4" />
-                  <p:TypeArguments>
-                    <TypeReference LastCategoryFullName="Nodetool.SDK.VL.Utilities" LastDependency="VL.Nodetool.vl">
-                      <Choice Kind="TypeFlag" Name="EEB" />
-                    </TypeReference>
-                    <TypeReference LastCategoryFullName="Nodetool.SDK.VL.Utilities" LastDependency="VL.Nodetool.vl">
-                      <Choice Kind="TypeFlag" Name="ECE" />
-                    </TypeReference>
-                    <TypeReference LastCategoryFullName="Nodetool.SDK.VL.Utilities" LastDependency="VL.Nodetool.vl">
-                      <Choice Kind="TypeFlag" Name="EDA" />
-                    </TypeReference>
-                    <TypeReference LastCategoryFullName="Nodetool.SDK.VL.Utilities" LastDependency="VL.Nodetool.vl">
-                      <Choice Kind="TypeFlag" Name="EE9" />
-                    </TypeReference>
-                  </p:TypeArguments>
-                </TypeReference>
-              </p:TypeArguments>
-            </p:TypeAnnotation>
-          </Pad>
           <Node Bounds="-1493,390,165,19" Id="VsvOIADe2ZiO3tWh2l11hq">
             <p:NodeReference LastCategoryFullName="Nodetool Nodes.huggingface" LastDependency="VL.Nodetool.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -823,23 +747,6 @@
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
           </Pad>
-          <Node Bounds="1245,820,125,19" Id="Qblk0yfQZTXQSnQLgVNk82">
-            <p:NodeReference LastCategoryFullName="Nodetool.Assets" LastDependency="VL.Nodetool.vl">
-              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-              <CategoryReference Kind="Category" Name="Nodetool" />
-              <CategoryReference Kind="Category" Name="Assets" />
-              <Choice Kind="ProcessNode" Name="AssetAsFile" />
-            </p:NodeReference>
-            <Pin Id="OWvRlwkc3V9N7SjubZi9UW" Name="Asset" Kind="InputPin" />
-            <Pin Id="RTKhdHo9NbTONHCAlvxqGm" Name="Refresh" Kind="InputPin" />
-            <Pin Id="CVG8YHqKk67LUxXBL97s7k" Name="Path" Kind="OutputPin" />
-            <Pin Id="RjOssWcLN7nLtLutWj6zyP" Name="ContentType" Kind="OutputPin" />
-            <Pin Id="HrhUzyM3sMgPaxbqvZXNXB" Name="SourceUri" Kind="OutputPin" />
-            <Pin Id="ODUlqSXSRmrNxK2ODQ2eiV" Name="IsReady" Kind="OutputPin" />
-            <Pin Id="GZOrlZgn7lEOEu50eluRZE" Name="IsLoading" Kind="OutputPin" />
-            <Pin Id="FcwAwm4tMweO5IGWfjHnDp" Name="FromCache" Kind="OutputPin" />
-            <Pin Id="EJydXbtBT7KLmldzdacZJF" Name="Error" Kind="OutputPin" />
-          </Node>
           <Pad Id="Dmqplt7vV4GLc7H8f6nOvf" Comment="Path" Bounds="1247,870,35,15" ShowValueBox="true" isIOBox="true" />
           <Node Bounds="610,771,85,19" Id="BmAmkZ39EgQOek7TAlrNet">
             <p:NodeReference LastCategoryFullName="Nodetool Nodes.nodetool.text" LastDependency="VL.Nodetool.vl">
@@ -905,20 +812,13 @@
         <Link Id="AGNUfICM3cnOvmzdZPlRtB" Ids="JjiT7iDGmG6Ms4O6HmXlri,DLIyhgr9v79PvGDiX4zx4b" />
         <Link Id="VlN63IK2XVoLtBJZxubr2j" Ids="Rbou7bWIlh8PRb2ugPYGsF,TlOhxddTX4JPxBLrvzmoop" />
         <Link Id="Qm5GfCtojG8M9NzbGgK0GP" Ids="ASwq0cjyPYjNpLg9daaroj,VL0h6MXFCOZLQtW9BRApnG" />
-        <Link Id="Vresl4dJDzXO4oXICdSreJ" Ids="E7h2MSPnQ4BOpQp8LTxcyq,HDZF3YXJqmJPFGAsQNB5ok" />
-        <Link Id="DYljGrifSuaNq2luEU8bN7" Ids="AbbaQ5pJND1LNQuZZbHPOV,JIXVIPoXe3UQNOvqCr7mjj" />
-        <Link Id="ARKN58anIayMA8VhRAotTH" Ids="Fj7JQmnXfy5PJFhzxctUWk,Gb4rfq3t8BLM4LuhuuFMN5" />
         <Link Id="EDPCDDLXQwTNa3mdL8BBSp" Ids="NArya9es8cpLdLMlhoWTO1,Ijuei0M6jX7O8M0aweKUPT" />
         <Link Id="BLOS1ckwdmjOknlosc51qt" Ids="G74gBo4sLThQbY2QDNp5zt,PJjgn5xkB8kLoPKC7ZQgde" />
-        <Link Id="L8OeEoUE5RlNnM8hYh5Gun" Ids="MSbIslwcqx8L62LvHhkhi8,AHhJIcSa7ZDOBFn1mzgA06" />
         <Link Id="IXfJUjb9TpkO7JRgNLfN7u" Ids="EcKYNtjRoaWMTzhVOCH7kc,CkLW8Gv6jvBP3iX9dtDOyv" />
         <Link Id="RFpAAOVDtAbPxjK4ztq2kC" Ids="LctLvrFLqHXLFm1YeAdLLZ,JC6uIjQYnLnP9AlJeUHd2M" />
         <Link Id="RRo8fWQ9uatMnD599a7FI6" Ids="VBxqfJIeLtBMd2Yu8rVeFl,A2rzqQpSOUzMtRva2Re6hL" />
-        <Link Id="O8Q5fKH0icuN0RD22x9pRy" Ids="KkV1wKohQ7CPI3nIVegoZT,LQsiTWt2EM1LnGXU4Myslz" />
-        <Link Id="TtmAPiRnkqsLm7tvW6q8m1" Ids="C9U1hvDzhaHOd58FgQ73J9,SRVTS3zpIIrOlmH52MdabY" />
         <Link Id="ATiw2oSyLlRQHFG3JaG7B7" Ids="IYlFtabtCGLMVzq16QbL2z,ErQraCEte6mMBVTQkrM9GL" />
         <Link Id="AeB9vfhHfbFN7SaTG10bdb" Ids="CsdkOtJuXgmNGFfolYtsy9,Omio1yqap9NLsEHjWb0lHY" />
-        <Link Id="I3XuqIwsZXvL6n94O2kNQm" Ids="MSbIslwcqx8L62LvHhkhi8,A9zMp5871ioNIdiC18TBPx" />
         <Link Id="TlX2B0MLe4fMGOj08C7t7N" Ids="O7gEavFCBN7MUgcFSzxAQi,Pe4Gj3E6J9GLb8OPmdF1kc" />
         <Link Id="GgVmQMwTybKOXh8Kd4UDuS" Ids="HROK2CMFj1SLq8nuzCiXA4,PenFoC0wjTaPypb4njpAZV" />
         <Link Id="RBvjGADk8aCOTNe6y9VDdP" Ids="E6IOABGtKVxNfsZ2wncdkJ,Oeuj0RYtruDPsGW5sPgvf4" />
@@ -931,19 +831,16 @@
         <Link Id="LqQrIDhnnjzLCpTSJ6v5uL" Ids="RvNb63n6OeHMORUiTIilqF,TFGmu7T394zOPXiHlXtK0x" />
         <Link Id="HLLtcCKqSKIOOdajpirivB" Ids="Pzwe5GXoKafMbRWUtX3vLW,AX1dnwueYPUP0AJwd5AwlT" />
         <Link Id="KDJUvMaFbItOccATY3pxmA" Ids="AlEN508DbxVOSI0C2X4J7k,Epj3i6En44ULcHO1hFHkhQ" />
-        <Link Id="OfHsY3X1HNjNWOB893kJ9f" Ids="MSbIslwcqx8L62LvHhkhi8,McbQL2txSHEObgOKGONAHq" />
         <Link Id="McFFHKg6ojEMsHBT60yPmO" Ids="MTUX7s33nZpN4O6D1jvje3,VwhWHnPjhAJPdIpvYOuG9e" />
         <Link Id="EwNi27OZGcrLjJyYlskaq0" Ids="OECrUIMb1AMOwzeaqMWTQc,PLhHfj1t1ftNWYKpjGHJ6L" />
         <Link Id="IiGSxolz7eZOsJiPMzbvt7" Ids="CT9ElWGqBj1MGsuhXuiqhx,Bo7X1iiSBJCNKvLE1tcc9k" />
         <Link Id="Po7E1EnizaRQAz0CdpzW1H" Ids="IgeCoueBrfEOWtEdXg5ll3,KRnF0L9T99zM6rmmZPNkJA" />
         <Link Id="Fk5HZmo8eyMMcGyng6ArIC" Ids="TqgVQUorfbhPTuV3AjX494,NAjVyj1iicSO8N75G1TXNm" />
         <Link Id="KPiKnwaclRaOWstnhCYqt2" Ids="JMmfJ9pEW3QLpkKY8Zy1az,UXL32I1E1qVOSsMTTFbfKC" />
-        <Link Id="Tr74ThuRW1kONVxbOYAatq" Ids="MSbIslwcqx8L62LvHhkhi8,KXjEY1dAqWUPaeg0Ojvg7k" />
         <Link Id="AyOXwJUeJnAPMt22ep9Y4K" Ids="NyAxeK1HaAMOPZe803Olr1,M425TZx1dBRNhJYlyF69t9" />
         <Link Id="OgEVaRvsLsDL5G80ZyOLWD" Ids="TMcCzQmr8z7Oj1LSr7KcmM,LkCRt3joIeNMgVqFl8MldV" />
         <Link Id="DZ6s0DBhOm6NhzIASAFXTA" Ids="JcKLRWu3PxDK9zOUnpYnhc,UrQEpWFSBc9MZNTxrcpsqC" />
         <Link Id="B0JC1U2lrbVOu5qKvaU9Uf" Ids="RxnJrekeOVuLVDoGjkSOY3,EFj9tlKYKdcNTlkDplevG2" />
-        <Link Id="J9gdBeQKURiM6JCO69kMn7" Ids="TpGAb5jdp0iM2avUS1HjKI,I7RvTBClEhgLC0GXscMhVr" />
         <Link Id="A7QNlA01699NuhfTP8Y4BB" Ids="JcKLRWu3PxDK9zOUnpYnhc,UILBRFn4u0sOQvuHATMVGW" />
         <Link Id="Sh2F51i2xD5OMnaqBtGn8B" Ids="JcKLRWu3PxDK9zOUnpYnhc,EE7fdmDoWg6LZAW9R8BCjX" />
         <Link Id="JNRgvjuo0zdOBauq7pEDOK" Ids="POjotKBRZ7SP4aef4mU6V2,EYAN85dUZNuNzM4K1Pr0Q1" />
@@ -952,7 +849,6 @@
         <Link Id="Isgr0NvM6YkLYKSQjOEFV8" Ids="NSnmmfpEJIlMKTvesHAHkM,ETq7M4RtAREMmtSaY65VOx" />
         <Link Id="GtNFQCxf0AlMfF9UiLcIDO" Ids="DR4ajwBHJvwNpCPnbwnnmd,QfRHOMWUsJsQGE2Covzn6t" />
         <Link Id="PTewVLLlKwZPA8lfSxRMNm" Ids="B8U3wM54i1hNnJImdnF9Ok,UJEqYic8u1hP709J2eLeBo" />
-        <Link Id="BZzWxxvXnaMOeMDakdmp1J" Ids="VAvRAmS3awfPmISyIQDc3P,UTIfrqjF5WONAe07AcWtyE" />
         <Link Id="DFMkZZr8W5yPHyBU3a7ifU" Ids="N4Dnn4i4yUMLgBPf3z5kME,R8GUM4YkmuwM5N1fPlaN3z" />
         <Link Id="VambSDWrv1KMWC1jM6tEe5" Ids="M3wmyCMMpxnLsiSYwM7jkD,UvKmfBgT8iaNPLDQ4gidvu" />
         <Link Id="LY2ZRa9HOYnPokF9l7u1h5" Ids="BXxtETbhHeaPCavx8VXAra,JON2PdBlyapMgteVQFVnvs" />
@@ -964,7 +860,6 @@
         <Link Id="TuHlW8SyHZUM8zSTrV7UA3" Ids="ELwCNtQtprCL1oiUfbsWiy,HmTZFfj2UCYOdGpyV7hhsS" />
         <Link Id="ReDTtJp2aSLNdLuWrqzpX8" Ids="FPZMwLeW8SuMtLfvmM37aU,SNHU0gOgnLgQC69tNlvwVH" />
         <Link Id="TBxKJVJyPq5P6iY1e3Bjkd" Ids="DROMnYVJgpKNb2unAq7dnx,B3u4yJpQXjDO0l88NrELa8" />
-        <Link Id="UkF0c6AU5JaNodk70UEPCv" Ids="UO6uBEuHM0dL1cjK8gSLwu,C80hHiNkLmxQPbwLrIto9d" />
         <Link Id="VO30uabCooXPREVVfq6Y7L" Ids="EZQaHGjaC9ZNT4iMb1yDFG,KZTJsOuy3aTQJTUCeKbctL" />
         <Link Id="OjHeb2E4dV6Le0rhWterZE" Ids="KFA3WviIk8tNC0ZP6nnmkA,LPW22c8s8IEPiPgpLyRfDJ" />
         <Link Id="HljlDBaAi5rMXixm6GIq5D" Ids="KgJWuRVi4TmPR4b09NeyZk,Osv5OmK8iXwNrwJLGchfh4" />
@@ -972,8 +867,7 @@
         <Link Id="EqJGwMjtW4aOHBB0xsXJ8q" Ids="NmSD60o32p7LqpaYH7jaUa,QGdlj8BGG8BPZUJGYtOtFg" />
         <Link Id="LGBKT5MD5ZQMbwqXMQuDHa" Ids="IfD5uy8ihqmLWaxO0exMME,DIizHKv8WkgMCCnYZYLm7s" />
         <Link Id="DD7BZFgo9nFM2oOf46Vf78" Ids="UII8c0cr0GePiND99GpBnF,IcnvN2i1ouKPpo2qLWFU9p" />
-        <Link Id="Iig1xlzrs8SMzvoN0L1KKc" Ids="FGhxrUXinnaL0yzlw6M1Qp,OWvRlwkc3V9N7SjubZi9UW" />
-        <Link Id="E4oXJnkDuCRNSDFQ1EVMgR" Ids="CVG8YHqKk67LUxXBL97s7k,Dmqplt7vV4GLc7H8f6nOvf" />
+        <Link Id="E4oXJnkDuCRNSDFQ1EVMgR" Ids="FGhxrUXinnaL0yzlw6M1Qp,Dmqplt7vV4GLc7H8f6nOvf" />
         <Link Id="Sew2cpuMObfN1uTALvymO0" Ids="AXK2HprhPPaQR0gvDAXtGR,FefcstnNHgKMoEZPDF6Rff" />
         <Link Id="TTIPGPXkOGvPfnODgY68pd" Ids="RBXP6tQ5FrxPR9aDoHF5jD,K7JqoRIFaK3Od7Xpp49L3J" />
         <Link Id="RGQQoC9f9sSQG4wgvb2UHM" Ids="ByCsTmS3xpyQVUeGfIscek,CKIbC9vIlXPPA71f1LocOC" />
@@ -987,6 +881,5 @@
       </Patch>
     </Node>
   </Patch>
-  <NugetDependency Id="TRd777YKFloPi2V7y0eZAs" Location="VL.Skia" Version="2025.7.1-0070-g54e23a3bf8" />
   <DocumentDependency Id="Dx6Bml4yiWeLqotka38j1e" Location="./vvvv/VL.Nodetool.vl" />
 </Document>
