@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text;
 using Nodetool.SDK.Api;
-using Nodetool.SDK.Configuration;
 using Nodetool.SDK.VL.Services;
 using Xunit;
 
@@ -14,12 +13,12 @@ public class WorkflowMetadataServiceTests
     {
         var handler = new DiscoveryHandler();
         using var httpClient = new HttpClient(handler);
-        using var apiClient = new NodetoolClient(httpClient);
+        var apiBaseUrl = new Uri("http://localhost:7777");
+        using var apiClient = new NodetoolClient(
+            apiBaseUrl,
+            httpClient: httpClient);
         using var service = new WorkflowMetadataService(apiClient);
-        service.Configure(new NodetoolOptions
-        {
-            BaseUrl = "http://localhost:7777"
-        });
+        service.Configure(apiClient, apiBaseUrl, authToken: null);
 
         var workflows = await service.FetchWorkflowMetadataAsync();
 
@@ -37,10 +36,7 @@ public class WorkflowMetadataServiceTests
         Assert.Equal("0.7.0", service.ServerVersion);
         Assert.Null(service.LastError);
 
-        service.Configure(new NodetoolOptions
-        {
-            BaseUrl = "http://localhost:7777"
-        });
+        service.Configure(apiClient, apiBaseUrl, authToken: null);
         await service.FetchWorkflowMetadataAsync();
 
         Assert.Equal(1, handler.WorkflowSummaryRequestCount);

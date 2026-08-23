@@ -12,7 +12,16 @@ $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $deploymentDirectory "..\..
 $vlProject = Join-Path $repoRoot "csharp\Nodetool.SDK.VL\Nodetool.SDK.VL.csproj"
 $hdeProject = Join-Path $repoRoot "csharp\Nodetool.SDK.VL.HDE\Nodetool.SDK.VL.HDE.csproj"
 $nuspecPath = Join-Path $deploymentDirectory "VL.Nodetool.nuspec"
-$nugetPath = Join-Path $deploymentDirectory "nuget.exe"
+$localNugetPath = Join-Path $deploymentDirectory "nuget.exe"
+$nugetPath = if (Test-Path -LiteralPath $localNugetPath) {
+    $localNugetPath
+} else {
+    $nugetCommand = Get-Command nuget -ErrorAction SilentlyContinue
+    if ($null -eq $nugetCommand) {
+        throw "nuget.exe is required to create the VL package."
+    }
+    $nugetCommand.Source
+}
 $versionPropsPath = Join-Path $repoRoot "csharp\Directory.Build.props"
 $sourceVlDocument = Join-Path $repoRoot "vvvv\VL.Nodetool.vl"
 $sourceHdeDocument = Join-Path $repoRoot "vvvv\VL.Nodetool.HDE.vl"

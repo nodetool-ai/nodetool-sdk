@@ -287,8 +287,10 @@ public sealed class AssetMaterializer : IAssetMaterializer
 
         if (response == null && _apiBaseUrl is { } apiBase)
         {
-            var api = new NodetoolClient(_httpClient);
-            api.Configure(apiBase.ToString(), _authToken);
+            using var api = new NodetoolClient(
+                apiBase,
+                _authToken,
+                _httpClient);
             response = await api.GetAssetAsync(assetId, cancellationToken);
         }
 

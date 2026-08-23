@@ -83,7 +83,9 @@ public class NodetoolClientContractTests
                 Content = new StringContent("""{"version":"0.7.0","uptime":123}""")
             };
         }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var health = await client.GetHealthAsync();
 
@@ -136,7 +138,9 @@ public class NodetoolClientContractTests
                 Content = new StringContent(body)
             };
         }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var capabilities = await client.GetSdkCapabilitiesAsync();
 
@@ -192,7 +196,9 @@ public class NodetoolClientContractTests
                     """)
             };
         }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var result = await client.PreflightWorkflowAsync(new SdkPreflightRequest
         {
@@ -219,9 +225,11 @@ public class NodetoolClientContractTests
             new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
                 Content = new StringContent(
-                    """{"code":"PREFLIGHT_LEVEL_UNAVAILABLE","detail":"Execution readiness unavailable.","retryable":false}""")
+                    """{"code":"PREFLIGHT_LEVEL_UNAVAILABLE","message":"Execution readiness unavailable.","retryable":false}""")
             }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var error = await Assert.ThrowsAsync<SdkApiException>(() =>
             client.PreflightWorkflowAsync(new SdkPreflightRequest
@@ -263,7 +271,9 @@ public class NodetoolClientContractTests
                         """)
                 };
             }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         await client.PreflightWorkflowAsync(new SdkPreflightRequest
         {
@@ -294,7 +304,9 @@ public class NodetoolClientContractTests
             requestedUri = request.RequestUri;
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(fixture) };
         }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var nodes = await client.GetNodeTypesAsync();
 
@@ -338,7 +350,9 @@ public class NodetoolClientContractTests
             {
                 Content = new StringContent(body)
             }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var node = Assert.Single(await client.GetNodeTypesAsync());
 
@@ -398,7 +412,9 @@ public class NodetoolClientContractTests
                 Content = new StringContent(body)
             };
         }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var inventory = await client.GetNodeTypeInventoryAsync(cursor: 20, limit: 1);
 
@@ -424,7 +440,9 @@ public class NodetoolClientContractTests
                 : """{"workflows":[{"id":"wf-1","name":"First"}],"next":"wf-1"}""";
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
         }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var workflows = await client.GetWorkflowsAsync();
 
@@ -442,7 +460,9 @@ public class NodetoolClientContractTests
             {
                 Content = new StringContent("""{"workflows":[],"next":"stuck"}""")
             }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var error = await Assert.ThrowsAsync<InvalidDataException>(() => client.GetWorkflowsAsync());
 
@@ -462,7 +482,9 @@ public class NodetoolClientContractTests
                 : """{"workflows":[{"id":"wf-1","name":"First","description":"","revision":"r1","registry_revision":7,"run_mode":"workflow"}],"next":"wf-1"}""";
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
         }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var workflows = await client.GetWorkflowSummariesAsync();
 
@@ -507,11 +529,13 @@ public class NodetoolClientContractTests
             requestedUri = request.RequestUri;
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
         }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var result = await client.GetWorkflowInterfaceAsync("wf/one");
 
-        Assert.Equal("/api/workflows/wf%2Fone/interface?version=1", requestedUri?.PathAndQuery);
+        Assert.Equal("/api/sdk/v1/workflows/wf%2Fone/interface?version=1", requestedUri?.PathAndQuery);
         Assert.Equal("str", Assert.Single(result.Inputs).Type.Type);
         Assert.Equal("hello", result.Inputs[0].Default.GetString());
         Assert.Equal("image", Assert.Single(result.Outputs).Type.Type);
@@ -535,7 +559,9 @@ public class NodetoolClientContractTests
                     """{"interfaces":[{"version":1,"workflow_id":"wf-2","etag":null,"source":"server","inputs":[],"outputs":[],"diagnostics":[]}],"errors":[{"workflow_id":"wf-1","code":"invalid_graph","message":"Workflow graph is invalid"}]}""")
             };
         }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var result = await client.GetWorkflowInterfacesAsync(new[] { "wf-2", "wf-1" });
 
@@ -551,7 +577,9 @@ public class NodetoolClientContractTests
     {
         using var httpClient = new HttpClient(new StubHttpMessageHandler(_ =>
             throw new InvalidOperationException("HTTP should not be called")));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
             client.GetWorkflowInterfacesAsync(
@@ -565,9 +593,11 @@ public class NodetoolClientContractTests
             new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
                 Content = new StringContent(
-                    """{"code":"SDK_WORKFLOW_INTERFACE_DISABLED","detail":"SDK workflow interface v1 is disabled"}""")
+                    """{"code":"SDK_WORKFLOW_INTERFACE_DISABLED","message":"SDK workflow interface v1 is disabled","retryable":false}""")
             }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var error = await Assert.ThrowsAsync<SdkApiException>(
             () => client.GetWorkflowSummariesAsync());
@@ -613,7 +643,9 @@ public class NodetoolClientContractTests
                     """)
             };
         }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var result = await client.GetModelCatalogAsync(
             new SdkModelCatalogQuery(
@@ -672,7 +704,9 @@ public class NodetoolClientContractTests
                 Content = new StringContent(body)
             };
         }));
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         var started = await client.StartModelDownloadAsync(
             new SdkModelDownloadStartRequest(
@@ -709,11 +743,12 @@ public class NodetoolClientContractTests
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
                 Content = new StringContent(
-                    """{"code":"UNAVAILABLE","detail":"not ready","retryable":true}""")
+                    """{"code":"UNAVAILABLE","message":"not ready","retryable":true}""")
             };
         }));
         var client = new NodetoolClient(
-            httpClient,
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient,
             readRetryPolicy: new Nodetool.SDK.Connection.NodeToolReadRetryPolicy
             {
                 MaximumAttempts = 3,

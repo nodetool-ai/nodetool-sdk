@@ -2,9 +2,9 @@ namespace Nodetool.SDK.WebSocket;
 
 /// <summary>
 /// Lowest-level injectable WebSocket transport used by the execution client.
-/// Implementations own framing, correlation, and receive dispatch.
+/// Implementations own framing and receive dispatch.
 /// </summary>
-public interface INodeToolWebSocketTransport :
+internal interface INodeToolWebSocketTransport :
     IDisposable,
     IAsyncDisposable
 {
@@ -24,10 +24,4 @@ public interface INodeToolWebSocketTransport :
         object message,
         CancellationToken cancellationToken = default);
 
-    Task<Dictionary<string, object?>?> SendRequestAsync(
-        string command,
-        Dictionary<string, object?>? data = null,
-        CancellationToken cancellationToken = default,
-        TimeSpan? timeout = null,
-        string? requestId = null);
 }

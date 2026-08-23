@@ -1,0 +1,2 @@
+# The pinned contract is byte-addressed by SHA-256. Never rewrite its bytes.
+contracts/sdk-v1/bundle/** -text

@@ -64,9 +64,6 @@ internal static class DiagnosticsNodeFactory
                     NodeToolClientProvider.DefaultInlineMediaLimitBytes,
                     "Inline media limit",
                     "Media larger than this byte count is uploaded as an asset before execution. Use 0 to upload all binary media.");
-                var useWebSocketDiscoveryPin = bc.Pin("UseWebSocketDiscovery", typeof(bool), false,
-                    "WebSocket discovery",
-                    "Use compact correlated WebSocket RPC for workflow discovery after the shared connection opens. HTTP remains the bootstrap transport.");
                 var loadNodesPin = bc.Pin("LoadNodes", typeof(bool), true,
                     "Load individual nodes",
                     "Publish individual NodeTool nodes in the vvvv node browser. Disable this when only workflows are needed.");
@@ -113,7 +110,7 @@ internal static class DiagnosticsNodeFactory
                     inputs: new IVLPinDescription[] {
                         baseUrlPin, apiKeyPin, autoReconnectPin,
                         reconnectTriggerPin, executionTimeoutPin,
-                        inlineMediaLimitPin, useWebSocketDiscoveryPin,
+                        inlineMediaLimitPin,
                         loadNodesPin, showAllNodesPin, loadWorkflowsPin,
                         refreshDiscoveryPin,
                         persistencePin, eventDetailPin, assetPersistencePin
@@ -173,7 +170,6 @@ internal static class DiagnosticsNodeFactory
                                 }),
                                 ibc.Input<int>(NodeToolClientProvider.SetExecutionTimeoutSeconds),
                                 ibc.Input<int>(NodeToolClientProvider.SetInlineMediaLimitBytes),
-                                ibc.Input<bool>(NodeToolClientProvider.SetUseWebSocketDiscovery),
                                 ibc.Input<bool>(NodeToolClientProvider.SetLoadNodes),
                                 ibc.Input<bool>(NodeToolClientProvider.SetShowAllNodes),
                                 ibc.Input<bool>(NodeToolClientProvider.SetLoadWorkflows),

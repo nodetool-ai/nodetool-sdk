@@ -1,3 +1,5 @@
+using Nodetool.SDK.Api.Wire;
+
 namespace Nodetool.SDK.Configuration;
 
 /// <summary>
@@ -11,29 +13,36 @@ public static class NodetoolConstants
     public static class Endpoints
     {
         public const string Health = "/api/health";
-        public const string SdkCapabilitiesV1 = "/api/sdk/v1/capabilities";
-        public const string SdkPreflightV1 = "/api/sdk/v1/preflight";
-        public const string SdkModelsV1 = "/api/sdk/v1/models";
-        public const string SdkModelDownloadsV1 = "/api/sdk/v1/model-downloads";
+        public const string SdkCapabilitiesV1 =
+            SdkV1WireContract.GetCapabilitiesPath;
+        public const string SdkPreflightV1 =
+            SdkV1WireContract.PreflightWorkflowPath;
+        public const string SdkModelsV1 = SdkV1WireContract.ListModelsPath;
+        public const string SdkModelDownloadsV1 =
+            SdkV1WireContract.ListModelDownloadsPath;
         public const string SdkModelDownloadCancelV1 =
-            "/api/sdk/v1/model-downloads/cancel";
+            SdkV1WireContract.CancelModelDownloadPath;
 
         // Node operations
         public const string NodesMetadata = "/api/nodes/metadata";
-        public const string NodeTypeInventoryV1 = "/api/sdk/v1/node-types";
+        public const string NodeTypeInventoryV1 =
+            SdkV1WireContract.GetNodeTypeInventoryPath;
         
         // Workflow operations  
         /// <summary>No trailing slash — avoids 404 on servers that distinguish exact paths.</summary>
         public const string Workflows = "/api/workflows";
         public const string WorkflowById = "/api/workflows/{0}";
-        public const string WorkflowSummariesV1 = "/api/sdk/v1/workflows";
-        public const string WorkflowInterfaceV1 = "/api/workflows/{0}/interface?version=1";
-        public const string WorkflowInterfacesV1 = "/api/sdk/v1/workflow-interfaces";
+        public const string WorkflowSummariesV1 =
+            SdkV1WireContract.ListWorkflowSummariesPath;
+        public const string WorkflowInterfaceV1 =
+            SdkV1WireContract.GetWorkflowInterfaceFormat + "?version=1";
+        public const string WorkflowInterfacesV1 =
+            SdkV1WireContract.GetWorkflowInterfacesPath;
         
         // Asset operations
         public const string Assets = "/api/assets/";
         public const string TemporaryAssetUploadV1 =
-            "/api/sdk/v1/assets/temporary";
+            SdkV1WireContract.UploadTemporaryAssetPath;
         public const string AssetById = "/api/assets/{0}";
         public const string AssetDownload = "/api/assets/{0}/download";
         

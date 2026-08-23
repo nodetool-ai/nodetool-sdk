@@ -1,0 +1,10 @@
+{
+    "bundle_digest":  "b9297a9cddb7778fcadbd7ef288a82761f64afe75369f54fd3ad3bcdccab9554",
+    "bundle_format":  1,
+    "bundle_path":  "bundle",
+    "minimum_server_version":  "0.7.0-rc.36",
+    "nodetool_commit":  "bdf19bb57d33986fc323a8a51ac7a7d3d11c0a26",
+    "nodetool_release":  null,
+    "protocol_version":  "1",
+    "source_kind":  "candidate_commit"
+}

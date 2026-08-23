@@ -16,10 +16,11 @@ and pass its assembly to `NodeToolTypeRegistry.RegisterAllTypes(...)`.
 
 ## Recommended connection entry point
 
-Use one `NodeToolConnectionManager` per host connection scope. It derives the
+Use one `NodeToolConnectionSession` per host connection scope. It derives the
 matching HTTP and WebSocket endpoints, owns both clients, applies bearer
-authentication to HTTP requests and the WebSocket upgrade, and implements
-`INodeToolExecutionConnection` for `WorkflowExecutionRuntime`:
+authentication, and remains usable when connection settings change. Its
+service facade groups discovery, capabilities, preflight, models, downloads,
+and asset transfer. Transport clients are implementation details:
 
 ```csharp
 using Nodetool.SDK.Connection;
@@ -31,12 +32,15 @@ var profile = new NodeToolConnectionProfile
         Environment.GetEnvironmentVariable("NODETOOL_TOKEN"))
 };
 
-await using var connection = new NodeToolConnectionManager(profile);
-var api = await connection.GetApiClientAsync();
-var execution = await connection.GetConnectedClientAsync();
+await using var connection = new NodeToolConnectionSession(profile);
+using var services = await connection.CreateServicesAsync();
 
-var capabilities = await api.GetSdkCapabilitiesAsync();
-var workflows = await execution.GetWorkflowSummariesAsync();
+var capabilities = await connection.GetSdkCapabilitiesAsync();
+var workflows = await services.Workflows.RefreshAsync();
+var models = await services.Models.RefreshAsync();
+var run = await connection.ExecuteWorkflowAsync(
+    workflows.Workflows[0].Id,
+    new Dictionary<string, object> { ["prompt"] = "hello" });
 ```
 
 Hosts with expiring credentials can implement `INodeToolTokenProvider`; it is
@@ -44,21 +48,14 @@ evaluated again for each WebSocket connection attempt. Explicit
 `ApiBaseUrl`/`WorkerWebSocketUrl` overrides remain available for deployments
 whose endpoints do not share one origin. An injected `HttpClient` remains
 owned by the caller. Manager-created HTTP clients use a bounded retry policy
-only for side-effect-free SDK discovery and preflight calls. Correlated
-WebSocket discovery reads use the same bounded policy for transient transport
-failures. Every HTTP attempt retains one `X-NodeTool-Request-Id`; every
-WebSocket attempt retains one logical `request_id`; and HTTP `Retry-After` is
-respected within the configured maximum delay. Workflow submission and
-cancellation are never retried. Direct `NodetoolClient` and
-`NodeToolExecutionClient` construction keep single-attempt behavior unless a
-`NodeToolReadRetryPolicy` is supplied.
+only for side-effect-free SDK discovery and preflight calls. Every HTTP
+attempt retains one `X-NodeTool-Request-Id`, and HTTP `Retry-After` is respected
+within the configured maximum delay. Workflow submission and cancellation are
+never retried.
 
-Hosts whose connection settings can change at runtime can own a
-`NodeToolConnectionSession`. It replaces and disposes the underlying manager
-when its immutable profile changes, rejects stale in-flight connections,
-projects connection status/errors, and supports reconnect or reset without
-host-specific lifecycle code. The VL adapter uses this portable session;
-future C# hosts can use the same boundary.
+`NodeToolSessionServices` is disposable because its workflow and model
+catalogs own cache locks. HTTP discovery and preflight work without opening a
+WebSocket; execution connects lazily through the connection session.
 
 ## Model catalog and downloads
 
@@ -75,17 +72,14 @@ stream without requiring a reactive-framework dependency:
 ```csharp
 using Nodetool.SDK.Models;
 
-using var catalog = new ModelCatalog(
-    api,
-    "server-and-principal-scope");
-var models = await catalog.RefreshAsync();
+using var services = await connection.CreateServicesAsync();
+var models = await services.Models.RefreshAsync();
 var selected = models.Models.First(model =>
     model.Compatibility == "hf.text_generation" &&
     model.Availability == "downloadable");
 
-var downloads = new ModelDownloadService(api, catalog: catalog);
-var started = await downloads.StartAsync(selected);
-await foreach (var update in downloads.MonitorAsync(started.OperationId))
+var started = await services.ModelDownloads.StartAsync(selected);
+await foreach (var update in services.ModelDownloads.MonitorAsync(started.OperationId))
     Console.WriteLine($"{update.Status}: {update.Progress:P0}");
 ```
 
@@ -103,45 +97,35 @@ default headers. NodeTool endpoint, authentication, and user-agent headers are
 applied per request, including deployments hosted below a reverse-proxy
 subpath.
 
-`NodeToolExecutionClient` also accepts an optional
-`INodeToolWebSocketTransport`. This is primarily a host-testing seam: normal
-applications should use the built-in MessagePack transport, while adapters can
-test connection, token refresh, run, cancellation, failure, and reconnect
-behavior without opening a socket.
-
 ## WebSocket execution
 
 ```csharp
-using Nodetool.SDK.Configuration;
+using Nodetool.SDK.Connection;
 using Nodetool.SDK.Execution;
 
-var options = new NodeToolClientOptions
+await using var connection = new NodeToolConnectionSession(
+    new NodeToolConnectionProfile
 {
-    WorkerWebSocketUrl = new Uri("ws://127.0.0.1:7777/ws"),
-    ApiBaseUrl = new Uri("http://127.0.0.1:7777"),
+    ServerUrl = new Uri("http://127.0.0.1:7777"),
     AutoReconnect = true
-};
+});
 
-await using var client = new NodeToolExecutionClient(options);
-if (!await client.ConnectAsync())
-    throw new InvalidOperationException(client.LastError ?? "Connection failed.");
-
-var session = await client.ExecuteWorkflowAsync(
+var execution = await connection.ExecuteWorkflowAsync(
     "workflow-id",
     new Dictionary<string, object>
     {
         ["prompt"] = "hello from C#"
     });
 
-session.OutputReceived += update =>
+execution.OutputReceived += update =>
 {
     Console.WriteLine(
         $"{update.NodeName}.{update.OutputName}: {update.Value.ToJsonString()}");
 };
 
-var succeeded = await session.WaitForCompletionAsync();
+var succeeded = await execution.WaitForCompletionAsync();
 if (!succeeded)
-    Console.WriteLine(session.ErrorMessage);
+    Console.WriteLine(execution.ErrorMessage);
 ```
 
 `WaitForCompletionAsync` returns `false` when the remote job fails or is
@@ -158,7 +142,7 @@ var executionOptions = new WorkflowExecutionOptions(
     WorkflowEventDetail.Outputs,
     WorkflowAssetPersistence.Temporary);
 
-var session = await client.ExecuteWorkflowAsync(
+var execution = await connection.ExecuteWorkflowAsync(
     "workflow-id",
     inputs,
     executionOptions);
@@ -335,20 +319,22 @@ Use the HTTP client for health checks, metadata, workflow interfaces,
 preflight, assets, and job inspection:
 
 ```csharp
-using Nodetool.SDK.Api;
 using Nodetool.SDK.Api.Models;
+using Nodetool.SDK.Connection;
 
-using var client = new NodetoolClient(new Uri("http://127.0.0.1:7777"));
-
-var health = await client.GetHealthAsync();
-var summaries = await client.GetWorkflowSummariesAsync();
-var interfaces = await client.GetWorkflowInterfacesAsync(
-    summaries.Take(20).Select(workflow => workflow.Id).ToArray());
-var nodeTypes = await client.GetNodeTypeInventoryAsync(cursor: 0, limit: 100);
-
-var preflight = await client.PreflightWorkflowAsync(new SdkPreflightRequest
+await using var connection = new NodeToolConnectionSession(new()
 {
-    WorkflowId = summaries[0].Id,
+    ServerUrl = new Uri("http://127.0.0.1:7777")
+});
+using var services = await connection.CreateServicesAsync();
+
+var health = await services.GetHealthAsync();
+var workflows = await services.Workflows.RefreshAsync();
+var nodeTypes = await services.GetNodeTypeInventoryAsync(cursor: 0, limit: 100);
+
+var preflight = await services.PreflightWorkflowAsync(new SdkPreflightRequest
+{
+    WorkflowId = workflows.Workflows[0].Id,
     Level = SdkPreflightLevels.Availability,
     Inputs = new Dictionary<string, object?>()
 });
@@ -357,10 +343,10 @@ var preflight = await client.PreflightWorkflowAsync(new SdkPreflightRequest
 Execution preflight can optionally select the intended target:
 
 ```csharp
-var remotePreflight = await client.PreflightWorkflowAsync(
+var remotePreflight = await services.PreflightWorkflowAsync(
     new SdkPreflightRequest
     {
-        WorkflowId = summaries[0].Id,
+        WorkflowId = workflows.Workflows[0].Id,
         Level = SdkPreflightLevels.Execution,
         ExecutionTarget = new SdkExecutionTarget
         {
@@ -375,13 +361,12 @@ never falls back to another attached worker. Until a live WebSocket runner
 identity is available, current queue capacity is reported as non-blocking
 unknown rather than inferred from an unrelated connection.
 
-After a supporting execution client connects, its
-`INodeToolExecutionClient.ExecutionTargetId` is populated asynchronously from
-the server announcement. Passing that value as a `runner` target requests the
+After the session connects, `ExecutionTargetId` is populated asynchronously
+from the server announcement. Passing it as a `runner` target requests the
 capacity snapshot for that exact authenticated connection:
 
 ```csharp
-var runnerId = executionClient.ExecutionTargetId;
+var runnerId = connection.ExecutionTargetId;
 if (runnerId is not null)
 {
     var request = new SdkPreflightRequest
@@ -395,22 +380,13 @@ if (runnerId is not null)
         }
     };
     var exactRunnerPreflight =
-        await apiClient.PreflightWorkflowAsync(request);
+        await services.PreflightWorkflowAsync(request);
 }
 ```
 
-`NodetoolClient(Uri, ...)` is the preferred constructor because the endpoint is
-explicit. The parameterless constructor retains the localhost development
-endpoint for convenience.
-
-Execution is intentionally not exposed on `NodetoolClient`: the current server
-executes workflows, graphs, and individual nodes through
-`INodeToolExecutionClient` over the job-scoped WebSocket protocol. This avoids
-advertising historical synchronous HTTP routes that the server does not
-implement.
-
-When a caller injects an `HttpClient`, disposing `NodetoolClient` does not
-dispose that externally owned instance.
+The session exposes HTTP functions through `NodeToolSessionServices` and
+execution through its own methods. Injected `HttpClient` instances remain
+owned by the caller.
 
 ## Assets
 
@@ -418,19 +394,22 @@ The asset uploader uses the canonical typed references from
 `Nodetool.SDK.Types.Assets`:
 
 ```csharp
-using Nodetool.SDK.Api;
 using Nodetool.SDK.Assets;
+using Nodetool.SDK.Connection;
 using Nodetool.SDK.Types.Assets;
 
-using var api = new NodetoolClient(new Uri("http://127.0.0.1:7777"));
-var assets = new AssetUploader(api);
+await using var connection = new NodeToolConnectionSession(new()
+{
+    ServerUrl = new Uri("http://127.0.0.1:7777")
+});
+using var services = await connection.CreateServicesAsync();
 
-AssetRef uploaded = await assets.UploadAssetAsync(
+AssetRef uploaded = await services.PersistentAssets.UploadAssetAsync(
     @"C:\media\sample.wav",
     "audio/wav");
 
 await using var stream = File.OpenRead(@"C:\media\large-video.mp4");
-AssetRef streamed = await assets.UploadAssetAsync(
+AssetRef streamed = await services.PersistentAssets.UploadAssetAsync(
     "large-video.mp4",
     stream,
     "video/mp4");
@@ -438,9 +417,7 @@ AssetRef streamed = await assets.UploadAssetAsync(
 var audio = (AudioRef)uploaded;
 Console.WriteLine(audio.Uri);
 
-var materializer = new AssetMaterializer(
-    resolveAsset: api.GetAssetAsync,
-    apiBaseUrl: new Uri("http://127.0.0.1:7777"),
+var materializer = services.CreateAssetMaterializer(
     cacheDirectory: @"C:\temp\nodetool-assets");
 var file = await materializer.MaterializeAsync(audio);
 Console.WriteLine(file.Path);
@@ -485,9 +462,9 @@ or VL `SKImage` encoding—without reimplementing file and upload policy.
 references without I/O. `AssetReferenceUri` recognizes NodeTool storage
 references, while `IAssetMaterializer` remains the download/cache boundary.
 
-`AssetUploader` owns no network client or cache. The caller owns its
-`INodetoolClient`; output download and cache lifetime belong exclusively to
-`AssetMaterializer`.
+`AssetUploader` owns no network client or cache. The connection session owns
+transport lifetime; output download and cache lifetime belong to the created
+`IAssetMaterializer`.
 
 ## NodeTool type mapping
 
@@ -566,6 +543,21 @@ From `csharp/`:
 `-VerifySdkPackage` verifies that the portable package neither depends on nor
 contains `Nodetool.Types`. Use `-NoRestore` only after restoring the projects;
 any failed build, test, or pack command terminates verification.
+
+The SDK pins NodeTool's language-neutral contract under
+`contracts/sdk-v1/`; normal builds and tests use it offline. Updating the pin
+is always explicit and verifies every digest before changing generated code:
+
+```powershell
+.\update-sdk-contract.ps1 `
+  -BundleDirectory C:\path\to\sdk-contract-bundle `
+  -MinimumServerVersion 0.7.0-rc.36
+```
+
+The command prints an operation-level semantic diff, regenerates the internal
+wire inventory, and runs the conformance suite. The generated layer is
+internal; public DTOs, the connection session, and its domain services remain
+handwritten.
 
 ## VL/vvvv
 

@@ -580,10 +580,6 @@ namespace Nodetool.SDK.VL.Factories
                           ?? NodetoolConstants.Defaults.BaseUrl;
             VlLog.Debug($"WorkflowNodeFactory: Target URL: {apiBase}{NodetoolConstants.Endpoints.Workflows}");
 
-            var webSocketClient = NodeToolClientProvider.UseWebSocketDiscovery &&
-                                  NodeToolClientProvider.IsConnected
-                ? NodeToolClientProvider.GetClient()
-                : null;
             var (metadataService, ownsMetadataService) =
                 ResolveMetadataService();
 
@@ -603,17 +599,12 @@ namespace Nodetool.SDK.VL.Factories
                 var modelCatalogTask = VlModelCatalogService.RefreshAsync(
                     forceRefresh,
                     modelTimeout.Token);
-                var options = new NodetoolOptions
-                {
-                    BaseUrl = apiBase,
-                    ApiKey = NodeToolClientProvider.CurrentAuthToken
-                };
                 try
                 {
                     metadataService.Configure(
                         apiClient,
-                        options,
-                        webSocketClient);
+                        new Uri(apiBase),
+                        NodeToolClientProvider.CurrentAuthToken);
                 }
                 catch (ObjectDisposedException)
                     when (!ownsMetadataService)
@@ -623,8 +614,8 @@ namespace Nodetool.SDK.VL.Factories
                     ownsMetadataService = true;
                     metadataService.Configure(
                         apiClient,
-                        options,
-                        webSocketClient);
+                        new Uri(apiBase),
+                        NodeToolClientProvider.CurrentAuthToken);
                 }
 
                 List<WorkflowDetail> workflows;
@@ -644,8 +635,8 @@ namespace Nodetool.SDK.VL.Factories
                     ownsMetadataService = true;
                     metadataService.Configure(
                         apiClient,
-                        options,
-                        webSocketClient);
+                        new Uri(apiBase),
+                        NodeToolClientProvider.CurrentAuthToken);
                     workflows = await metadataService
                         .FetchWorkflowMetadataAsync(
                             timeout.Token,

@@ -21,7 +21,6 @@ internal sealed class VlNodeToolHostSettings
     private int _inlineMediaLimitBytes =
         MediaInputPreparer.DefaultInlineLimitBytes;
     private bool _autoReconnect = true;
-    private bool _useWebSocketDiscovery;
     private bool _loadNodes = true;
     private bool _showAllNodes;
     private bool _loadWorkflows = true;
@@ -79,15 +78,6 @@ internal sealed class VlNodeToolHostSettings
         {
             lock (_gate)
                 return _autoReconnect;
-        }
-    }
-
-    public bool UseWebSocketDiscovery
-    {
-        get
-        {
-            lock (_gate)
-                return _useWebSocketDiscovery;
         }
     }
 
@@ -181,17 +171,6 @@ internal sealed class VlNodeToolHostSettings
             if (_autoReconnect == enabled)
                 return false;
             _autoReconnect = enabled;
-            return true;
-        }
-    }
-
-    public bool SetUseWebSocketDiscovery(bool enabled)
-    {
-        lock (_gate)
-        {
-            if (_useWebSocketDiscovery == enabled)
-                return false;
-            _useWebSocketDiscovery = enabled;
             return true;
         }
     }

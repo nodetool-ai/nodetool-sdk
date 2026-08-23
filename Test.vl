@@ -30,7 +30,6 @@
             <Pin Id="FOCSWinhFbHPpnZsSH2fgr" Name="LastError" Kind="OutputPin" />
             <Pin Id="UXL32I1E1qVOSsMTTFbfKC" Name="ExecutionTimeoutSeconds" Kind="InputPin" />
             <Pin Id="VwhWHnPjhAJPdIpvYOuG9e" Name="InlineMediaLimitBytes" Kind="InputPin" />
-            <Pin Id="PX7YGekMNi6Mnay29JErx2" Name="UseWebSocketDiscovery" Kind="InputPin" DefaultValue="False" />
             <Pin Id="KRnF0L9T99zM6rmmZPNkJA" Name="LoadNodes" Kind="InputPin" />
             <Pin Id="LtBLiZSTgedN5gb2V01rNg" Name="ShowAllNodes" Kind="InputPin" />
             <Pin Id="Bo7X1iiSBJCNKvLE1tcc9k" Name="LoadWorkflows" Kind="InputPin" />
@@ -437,14 +436,6 @@
               <p:buttonmode p:Assembly="VL.UI.Forms" p:Type="VL.HDE.PatchEditor.Editors.ButtonModeEnum">Toggle</p:buttonmode>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="NosbyeDhL0cOt4qGH9Czft" Comment="UseWebSocketDiscovery" Bounds="311,151,35,35" ShowValueBox="true" isIOBox="true" Value="False">
-            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
-              <Choice Kind="ImmutableTypeFlag" Name="Boolean" />
-            </p:TypeAnnotation>
-            <p:ValueBoxSettings>
-              <p:buttonmode p:Assembly="VL.UI.Forms" p:Type="VL.HDE.PatchEditor.Editors.ButtonModeEnum">Toggle</p:buttonmode>
-            </p:ValueBoxSettings>
-          </Pad>
           <Pad Id="TqgVQUorfbhPTuV3AjX494" Comment="ApiKey" Bounds="114,181,69,15" ShowValueBox="true" isIOBox="true" Value="local">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
@@ -837,7 +828,6 @@
         <Link Id="EwNi27OZGcrLjJyYlskaq0" Ids="OECrUIMb1AMOwzeaqMWTQc,PLhHfj1t1ftNWYKpjGHJ6L" />
         <Link Id="IiGSxolz7eZOsJiPMzbvt7" Ids="CT9ElWGqBj1MGsuhXuiqhx,Bo7X1iiSBJCNKvLE1tcc9k" />
         <Link Id="Po7E1EnizaRQAz0CdpzW1H" Ids="IgeCoueBrfEOWtEdXg5ll3,KRnF0L9T99zM6rmmZPNkJA" />
-        <Link Id="Of8aIivg5LJLb1eBiteVbT" Ids="NosbyeDhL0cOt4qGH9Czft,PX7YGekMNi6Mnay29JErx2" />
         <Link Id="Fk5HZmo8eyMMcGyng6ArIC" Ids="TqgVQUorfbhPTuV3AjX494,NAjVyj1iicSO8N75G1TXNm" />
         <Link Id="KPiKnwaclRaOWstnhCYqt2" Ids="JMmfJ9pEW3QLpkKY8Zy1az,UXL32I1E1qVOSsMTTFbfKC" />
         <Link Id="Tr74ThuRW1kONVxbOYAatq" Ids="MSbIslwcqx8L62LvHhkhi8,KXjEY1dAqWUPaeg0Ojvg7k" />

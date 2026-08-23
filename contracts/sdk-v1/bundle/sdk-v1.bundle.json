@@ -1,0 +1,125 @@
+{
+  "bundle_digest": "b9297a9cddb7778fcadbd7ef288a82761f64afe75369f54fd3ad3bcdccab9554",
+  "bundle_format": 1,
+  "commit": "bdf19bb57d33986fc323a8a51ac7a7d3d11c0a26",
+  "files": [
+    {
+      "path": "docs/protocol-v1-compatibility.md",
+      "sha256": "2ea310bcce67e8dfb829e6d057586a6c6d97ccfbd167a9f4748cb820d4da1dae",
+      "size": 4769
+    },
+    {
+      "path": "fixtures/sdk-v1/README.md",
+      "sha256": "a6b879a57091d0a51b659d93bab59552ec06e10d454a6c5dd7758c1ab9cf3853",
+      "size": 1915
+    },
+    {
+      "path": "fixtures/sdk-v1/execution-wire.json",
+      "sha256": "7a267ed9b2f1f3dadc5c940941e904eea80febb103541ad548387afe50945575",
+      "size": 9130
+    },
+    {
+      "path": "fixtures/sdk-v1/http-get-capabilities.json",
+      "sha256": "cb5c23f8a5a1543e6411f59d7e4de4a4af04cdedab6d832c82c1d62543d37910",
+      "size": 3984
+    },
+    {
+      "path": "fixtures/sdk-v1/http-get-model-downloads.json",
+      "sha256": "15c147d2f3bcec6ac7a8ee0e04e87f78b09e6abdce9a2554452f78fd4f688d8a",
+      "size": 3370
+    },
+    {
+      "path": "fixtures/sdk-v1/http-get-models.json",
+      "sha256": "62c0b34cf4b68d98f39f40f8d1bf7d1cca161233fcef4c07a92cd1af0724bf8f",
+      "size": 3719
+    },
+    {
+      "path": "fixtures/sdk-v1/http-get-node-types.json",
+      "sha256": "ca768a97240336bdee1584c4da79e77164c515c98acd3e500300ecf57b44cb2b",
+      "size": 5436
+    },
+    {
+      "path": "fixtures/sdk-v1/http-get-workflow-interface.json",
+      "sha256": "5c1663aea0592979106897e37290fa4dd3914a5c923e3fc29bbc7db61ce4413e",
+      "size": 5016
+    },
+    {
+      "path": "fixtures/sdk-v1/http-get-workflows.json",
+      "sha256": "24573a43ffc5c618e4dd2a205e93fbf422f9281e50170b05aa7e2a9b871a6d26",
+      "size": 3915
+    },
+    {
+      "path": "fixtures/sdk-v1/http-post-assets-temporary.json",
+      "sha256": "517498a008fd114ea36807cfd7286116211f50a3dd193936eaccc2a00a0f7f4e",
+      "size": 5561
+    },
+    {
+      "path": "fixtures/sdk-v1/http-post-model-downloads-cancel.json",
+      "sha256": "35ee3cfd0a88c364958ca530486e3268f83c7de807b27139abf1bb26596454f6",
+      "size": 4166
+    },
+    {
+      "path": "fixtures/sdk-v1/http-post-model-downloads.json",
+      "sha256": "1355c2dc63dd440b24a4daeba4ebdb1dbd1fd31b74862ca1753630d020aa9355",
+      "size": 2797
+    },
+    {
+      "path": "fixtures/sdk-v1/http-post-preflight.json",
+      "sha256": "733e27b974bebfd3e501ee5c7a5f6c9465137de2086f9c082a8b64de7b87a22f",
+      "size": 5545
+    },
+    {
+      "path": "fixtures/sdk-v1/http-post-workflow-interfaces.json",
+      "sha256": "4b43733160d1ea2f95e538d717e02b95dd4df3cb951824fdc4351106e1b1e2f7",
+      "size": 6189
+    },
+    {
+      "path": "schema/sdk-v1.asyncapi.implemented.json",
+      "sha256": "395fde319c64f7e827adaf52c3807890eedea92aea2e9bc9707af04c5352cb58",
+      "size": 1907
+    },
+    {
+      "path": "schema/sdk-v1.asyncapi.json",
+      "sha256": "395fde319c64f7e827adaf52c3807890eedea92aea2e9bc9707af04c5352cb58",
+      "size": 1907
+    },
+    {
+      "path": "schema/sdk-v1.discovery.schema.json",
+      "sha256": "f121c65742848fc411de2b40b98b3661cee4bb7402f246038179b853d782189b",
+      "size": 29683
+    },
+    {
+      "path": "schema/sdk-v1.execution.schema.json",
+      "sha256": "fdbbcb892655ee62aa768f0601b850569194ed620cb7bfb5e3aba16af0feb42a",
+      "size": 72071
+    },
+    {
+      "path": "schema/sdk-v1.lifecycle.schema.json",
+      "sha256": "a22c7eb9dfc193bcc123034f2006880e12960ef8fbe7c6e3c65578d12ae01672",
+      "size": 26840
+    },
+    {
+      "path": "schema/sdk-v1.manifest.json",
+      "sha256": "3435192be47a26259c061734aa4ffe8181d7d56cd4ef335fd56544d1ba17f604",
+      "size": 2270
+    },
+    {
+      "path": "schema/sdk-v1.openapi.implemented.json",
+      "sha256": "8ffca265fd4064f951e7d550acc9dabb2e0c6b909f141472468fc0558ed04d29",
+      "size": 20753
+    },
+    {
+      "path": "schema/sdk-v1.openapi.json",
+      "sha256": "8ffca265fd4064f951e7d550acc9dabb2e0c6b909f141472468fc0558ed04d29",
+      "size": 20753
+    },
+    {
+      "path": "schema/sdk-v1.operations.json",
+      "sha256": "8a8e2138c1c2476bad0050cb55777aa2aa5d08f8943bae9c4f8bfe46d9eea7ae",
+      "size": 19366
+    }
+  ],
+  "generated_from": "@nodetool-ai/protocol",
+  "protocol_version": "1",
+  "release": null
+}

@@ -183,16 +183,11 @@ public sealed class WorkflowExecutionController : IDisposable, IAsyncDisposable
             var executionOptions = await ResolveExecutionOptionsAsync(
                 invocation.ExecutionOptions,
                 runToken);
-            var session = executionOptions is null
-                ? await _client.ExecuteWorkflowAsync(
-                    invocation.WorkflowId,
-                    inputs,
-                    runToken)
-                : await _client.ExecuteWorkflowAsync(
-                    invocation.WorkflowId,
-                    inputs,
-                    executionOptions,
-                    runToken);
+            var session = await _client.ExecuteWorkflowAsync(
+                invocation.WorkflowId,
+                inputs,
+                executionOptions,
+                runToken);
 
             var disposed = false;
             lock (_gate)

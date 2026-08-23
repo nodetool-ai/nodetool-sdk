@@ -2,8 +2,12 @@ using System.Net;
 using System.Text;
 using Nodetool.SDK.Api;
 using Nodetool.SDK.Assets;
+using Nodetool.SDK.Connection;
+using Nodetool.SDK.Configuration;
+using Nodetool.SDK.Execution;
 using Nodetool.SDK.Types;
 using Nodetool.SDK.Types.Assets;
+using Nodetool.SDK.WebSocket;
 
 namespace Nodetool.SDK.Tests.Api;
 
@@ -37,11 +41,38 @@ public class BaseSdkCleanupTests
     }
 
     [Fact]
+    public void PublicSurface_ExposesSessionInsteadOfRawTransportClients()
+    {
+        Assert.False(typeof(NodetoolClient).IsVisible);
+        Assert.False(typeof(NodeToolConnectionManager).IsVisible);
+        Assert.False(typeof(NodeToolClientOptions).IsVisible);
+        Assert.False(typeof(NodeToolExecutionClient).IsVisible);
+        Assert.False(typeof(MessagePackWebSocketClient).IsVisible);
+        Assert.False(typeof(INodeToolWebSocketTransport).IsVisible);
+
+        var publicSessionMembers = typeof(NodeToolConnectionSession)
+            .GetMembers()
+            .Select(member => member.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        Assert.DoesNotContain("CurrentClient", publicSessionMembers);
+        Assert.DoesNotContain("GetApiClientAsync", publicSessionMembers);
+        Assert.DoesNotContain("GetConnectedClientAsync", publicSessionMembers);
+        Assert.Null(typeof(NodeToolSessionServices).GetProperty("Api"));
+
+        Assert.Contains("ExecuteWorkflowAsync", publicSessionMembers);
+        Assert.Contains("ExecuteGraphAsync", publicSessionMembers);
+        Assert.Contains("ExecuteNodeAsync", publicSessionMembers);
+        Assert.Contains("CancelJobAsync", publicSessionMembers);
+    }
+
+    [Fact]
     public void DisposingHttpApiClient_DoesNotDisposeInjectedHttpClient()
     {
         var handler = new TrackingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
         using var httpClient = new HttpClient(handler);
-        var client = new NodetoolClient(httpClient);
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
 
         client.Dispose();
 
@@ -73,8 +104,9 @@ public class BaseSdkCleanupTests
             };
         });
         using var httpClient = new HttpClient(handler);
-        using var apiClient = new NodetoolClient(httpClient);
-        apiClient.Configure("http://localhost:7777");
+        using var apiClient = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
         var directory = Path.Combine(
             Path.GetTempPath(),
             $"nodetool-sdk-assets-{Guid.NewGuid():N}");
@@ -125,8 +157,9 @@ public class BaseSdkCleanupTests
             };
         });
         using var httpClient = new HttpClient(handler);
-        using var apiClient = new NodetoolClient(httpClient);
-        apiClient.Configure("http://localhost:7777");
+        using var apiClient = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
         using var stream = new MemoryStream(new byte[] { 1, 2, 3, 4 });
         var uploader = new AssetUploader(apiClient);
 
@@ -173,8 +206,9 @@ public class BaseSdkCleanupTests
             };
         });
         using var httpClient = new HttpClient(handler);
-        using var apiClient = new NodetoolClient(httpClient);
-        apiClient.Configure("http://localhost:7777");
+        using var apiClient = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
         var uploader = new AssetUploader(
             apiClient,
             useTemporaryUploads: true);

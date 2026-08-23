@@ -1,5 +1,4 @@
 using System.Buffers;
-using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -15,7 +14,7 @@ namespace Nodetool.SDK.WebSocket;
 /// WebSocket client with MessagePack support and JSON fallback for NodeTool communication.
 /// Integrates with the type registry system for automatic message deserialization.
 /// </summary>
-public class MessagePackWebSocketClient : INodeToolWebSocketTransport
+internal sealed class MessagePackWebSocketClient : INodeToolWebSocketTransport
 {
     private readonly ILogger _logger;
     private ClientWebSocket? _webSocket;
@@ -24,9 +23,6 @@ public class MessagePackWebSocketClient : INodeToolWebSocketTransport
     private readonly SemaphoreSlim _sendSemaphore = new(1, 1);
     private bool _disposed = false;
     private readonly MessagePackSerializerOptions _options;
-    private readonly ConcurrentDictionary<
-        string,
-        TaskCompletionSource<Dictionary<string, object?>>> _pendingRequests = new();
     private string? _bearerToken;
 
     /// <summary>
@@ -196,10 +192,6 @@ public class MessagePackWebSocketClient : INodeToolWebSocketTransport
             _cancellationTokenSource = null;
             _receiveTask = null;
 
-            var disconnected = new WebSocketException("The NodeTool WebSocket disconnected.");
-            foreach (var pending in _pendingRequests.Values)
-                pending.TrySetException(disconnected);
-            _pendingRequests.Clear();
         }
     }
 
@@ -249,63 +241,6 @@ public class MessagePackWebSocketClient : INodeToolWebSocketTransport
             _sendSemaphore.Release();
         }
     }
-
-    /// <summary>
-    /// Send a request command and await the correlated response.
-    /// Adds a top-level <c>request_id</c> to the command envelope and waits for
-    /// a server message with the same <c>request_id</c> echoed back.
-    /// </summary>
-    /// <param name="command">Command name (e.g. "get_node_metadata").</param>
-    /// <param name="data">Command data payload.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <param name="timeout">Response timeout (default 30 s).</param>
-    /// <returns>The raw response message as a string-keyed dictionary, or null on failure.</returns>
-    public async Task<Dictionary<string, object?>?> SendRequestAsync(
-        string command,
-        Dictionary<string, object?>? data = null,
-        CancellationToken cancellationToken = default,
-        TimeSpan? timeout = null,
-        string? requestId = null)
-    {
-        requestId ??= Guid.NewGuid().ToString("N");
-
-        var tcs = new TaskCompletionSource<Dictionary<string, object?>>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        _pendingRequests[requestId] = tcs;
-
-        var envelope = CreateRequestEnvelope(
-            command,
-            data ?? [],
-            requestId);
-        if (!await SendMessageAsync(envelope, cancellationToken))
-        {
-            _pendingRequests.TryRemove(requestId, out _);
-            throw new InvalidOperationException($"Failed to send '{command}' request over WebSocket");
-        }
-
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        linkedCts.CancelAfter(timeout ?? TimeSpan.FromSeconds(30));
-        linkedCts.Token.Register(() => tcs.TrySetCanceled());
-
-        try
-        {
-            return await tcs.Task.ConfigureAwait(false);
-        }
-        finally
-        {
-            _pendingRequests.TryRemove(requestId, out _);
-        }
-    }
-
-    internal static Dictionary<string, object?> CreateRequestEnvelope(
-        string command,
-        Dictionary<string, object?> data,
-        string requestId) => new()
-        {
-            ["command"] = command,
-            ["request_id"] = requestId,
-            ["data"] = data
-        };
 
     /// <summary>
     /// Main receive loop for processing incoming WebSocket messages.
@@ -460,17 +395,6 @@ public class MessagePackWebSocketClient : INodeToolWebSocketTransport
         try
         {
             var envelope = MessagePackSerializer.Deserialize<MessageEnvelope>(data, _options);
-            Dictionary<string, object?>? dictionary = null;
-
-            // Complete a pending request-reply correlation before continuing.
-            if (envelope.RequestId is string requestId &&
-                _pendingRequests.TryGetValue(requestId, out var pendingTcs))
-            {
-                dictionary = MessagePackSerializer.Deserialize<Dictionary<string, object?>>(data, _options);
-                pendingTcs.TrySetResult(dictionary);
-                // Fall through — still fire MessageReceived so callers can observe the response.
-            }
-
             if (envelope.Type is string type)
             {
                 object? message;
@@ -504,15 +428,13 @@ public class MessagePackWebSocketClient : INodeToolWebSocketTransport
                         message = MessagePackSerializer.Deserialize<ErrorMessage>(data, _options);
                         break;
                     default:
-                        message = dictionary ??
-                            MessagePackSerializer.Deserialize<Dictionary<string, object?>>(data, _options);
+                        message = MessagePackSerializer.Deserialize<Dictionary<string, object?>>(data, _options);
                         break;
                 }
                 return message;
             }
 
-            return dictionary ??
-                MessagePackSerializer.Deserialize<Dictionary<string, object?>>(data, _options);
+            return MessagePackSerializer.Deserialize<Dictionary<string, object?>>(data, _options);
         }
         catch (Exception ex)
         {
@@ -547,7 +469,7 @@ public class MessagePackWebSocketClient : INodeToolWebSocketTransport
     /// <summary>
     /// Fire the MessageReceived event.
     /// </summary>
-    protected virtual void OnMessageReceived(MessageReceivedEventArgs args)
+    private void OnMessageReceived(MessageReceivedEventArgs args)
     {
         MessageReceived?.Invoke(this, args);
     }
@@ -555,7 +477,7 @@ public class MessagePackWebSocketClient : INodeToolWebSocketTransport
     /// <summary>
     /// Fire the ConnectionStatusChanged event.
     /// </summary>
-    protected virtual void OnConnectionStatusChanged(ConnectionStatusEventArgs args)
+    private void OnConnectionStatusChanged(ConnectionStatusEventArgs args)
     {
         ConnectionStatusChanged?.Invoke(this, args);
     }

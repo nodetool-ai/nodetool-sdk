@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using Nodetool.SDK.Api;
 using Nodetool.SDK.Configuration;
+using Nodetool.SDK.Connection;
 using Nodetool.SDK.Diagnostics;
 using Nodetool.SDK.Execution;
 using Nodetool.SDK.Models;
@@ -65,15 +66,13 @@ class Program
             : 25;
 
         var apiUri = new Uri(apiUrl, UriKind.Absolute);
-        using var api = new NodetoolClient(
-            apiUri,
-            apiKey,
-            logger: loggerFactory.CreateLogger<NodetoolClient>());
-        using var catalog = new ModelCatalog(
-            api,
-            NodeToolDiagnosticRedactor.RedactUri(apiUri).AbsoluteUri,
-            logger: loggerFactory.CreateLogger<ModelCatalog>());
-        var snapshot = await catalog.RefreshAsync(force: true);
+        await using var session = new NodeToolConnectionSession(new()
+        {
+            ServerUrl = apiUri,
+            TokenProvider = new StaticNodeToolTokenProvider(apiKey)
+        }, loggerFactory: loggerFactory);
+        using var services = await session.CreateServicesAsync();
+        var snapshot = await services.Models.RefreshAsync(force: true);
         if (!snapshot.LastSuccessfulRefreshUtc.HasValue)
             throw new InvalidOperationException(
                 snapshot.LastError ?? "The model catalog was unavailable.");
@@ -81,7 +80,7 @@ class Program
         IReadOnlyList<ModelDescriptor> models =
             string.IsNullOrWhiteSpace(compatibility)
                 ? snapshot.Models
-                : catalog.FindCompatible(compatibility, readyOnly);
+                : services.Models.FindCompatible(compatibility, readyOnly);
         if (readyOnly && string.IsNullOrWhiteSpace(compatibility))
             models = models.Where(model => model.IsReady).ToArray();
 
@@ -134,36 +133,23 @@ class Program
             "  WS: {Ws}",
             NodeToolDiagnosticRedactor.RedactText(ws));
 
-        var options = new NodeToolClientOptions { WorkerWebSocketUrl = new Uri(ws) };
-        using var exec = new NodeToolExecutionClient(options, logger: loggerFactory.CreateLogger<NodeToolExecutionClient>());
-
-        if (!await exec.ConnectAsync())
+        await using var session = new NodeToolConnectionSession(new()
         {
-            logger.LogError("Failed to connect to {Ws}", ws);
-            return;
-        }
+            ServerUrl = new Uri(ws),
+            TokenProvider = new StaticNodeToolTokenProvider(
+                Environment.GetEnvironmentVariable("NODETOOL_API_KEY"))
+        }, loggerFactory: loggerFactory);
+        using var services = await session.CreateServicesAsync();
 
-        logger.LogInformation("--- list_nodes ---");
-        var nodes = await exec.GetNodeTypesAsync();
+        logger.LogInformation("--- node metadata (HTTP) ---");
+        var nodes = await services.GetNodeTypesAsync();
         logger.LogInformation("Got {Count} node types", nodes.Count);
         foreach (var n in nodes.Take(5))
             logger.LogInformation("  {NodeType}: {Title}", n.NodeType, n.Title);
         if (nodes.Count > 5) logger.LogInformation("  ... and {More} more", nodes.Count - 5);
 
-        if (nodes.Count > 0)
-        {
-            logger.LogInformation("--- get_node ---");
-            var singleNode = await exec.GetNodeAsync(nodes[0].NodeType);
-            logger.LogInformation("  {NodeType}: {Title}", singleNode?.NodeType, singleNode?.Title);
-        }
-
         logger.LogInformation("--- workflow catalog ---");
-        using var catalog = new WorkflowCatalog(
-            exec,
-            ws,
-            TimeSpan.Zero,
-            logger: loggerFactory.CreateLogger<WorkflowCatalog>());
-        var workflowSnapshot = await catalog.RefreshAsync();
+        var workflowSnapshot = await services.Workflows.RefreshAsync(force: true);
         logger.LogInformation(
             "Got {Count} workflow descriptors ({CacheHits} cached, {Skipped} skipped)",
             workflowSnapshot.Workflows.Count,
@@ -180,27 +166,13 @@ class Program
         if (workflowSnapshot.Workflows.Count > 0)
         {
             logger.LogInformation("--- get_workflow ---");
-            var single = await exec.GetWorkflowAsync(workflowSnapshot.Workflows[0].Id);
+            var single = await services.GetWorkflowAsync(workflowSnapshot.Workflows[0].Id);
             logger.LogInformation("  {Name} — inputs: {InputCount}, graph nodes: {NodeCount}",
                 single?.Name,
                 single?.InputSchema?.Properties?.Count ?? 0,
                 single?.Graph?.Nodes.Count ?? 0);
         }
 
-        logger.LogInformation("--- list_assets ---");
-        var assets = await exec.GetAssetsAsync(pageSize: 10);
-        logger.LogInformation("Got {Count} assets (page_size 10)", assets.Count);
-        foreach (var a in assets)
-            logger.LogInformation("  [{Id}] {Name} ({ContentType})", a.Id, a.Name, a.ContentType);
-
-        if (assets.Count > 0)
-        {
-            logger.LogInformation("--- get_asset ---");
-            var singleAsset = await exec.GetAssetAsync(assets[0].Id);
-            logger.LogInformation("  {Name} ({ContentType})", singleAsset?.Name, singleAsset?.ContentType);
-        }
-
-        await exec.DisconnectAsync();
         logger.LogInformation("✅ Fetch test complete.");
     }
 
@@ -225,9 +197,11 @@ class Program
             NodeToolDiagnosticRedactor.RedactText(ws));
         logger.LogInformation("  Workflow: {Workflow}", workflowName);
 
-        var options = new NodeToolClientOptions
+        var profile = new NodeToolConnectionProfile
         {
-            WorkerWebSocketUrl = new Uri(ws),
+            ServerUrl = new Uri(ws),
+            TokenProvider = new StaticNodeToolTokenProvider(
+                Environment.GetEnvironmentVariable("NODETOOL_API_KEY"))
         };
 
         // Build inputs. Prefer command-line key=value pairs; otherwise seed required inputs with a demo value.
@@ -247,18 +221,11 @@ class Program
                     pair => (object?)pair.Value,
                     StringComparer.Ordinal)));
 
-        using var exec = new NodeToolExecutionClient(options, logger: loggerFactory.CreateLogger<NodeToolExecutionClient>());
-        if (!await exec.ConnectAsync())
-        {
-            logger.LogError("Failed to connect to worker WS: {Ws}", ws);
-            return;
-        }
-
-        using var catalog = new WorkflowCatalog(
-            exec,
-            scope: ws,
-            logger: loggerFactory.CreateLogger<WorkflowCatalog>());
-        var catalogSnapshot = await catalog.RefreshAsync(force: true);
+        await using var session = new NodeToolConnectionSession(
+            profile,
+            loggerFactory: loggerFactory);
+        using var services = await session.CreateServicesAsync();
+        var catalogSnapshot = await services.Workflows.RefreshAsync(force: true);
         var workflow = catalogSnapshot.Workflows.FirstOrDefault(candidate =>
             string.Equals(
                 candidate.Name,
@@ -274,17 +241,16 @@ class Program
                 "Workflow '{Workflow}' was not found in {Count} descriptors.",
                 workflowName,
                 catalogSnapshot.Workflows.Count);
-            await exec.DisconnectAsync();
             return;
         }
 
-        await using var controller = new WorkflowExecutionController(
-            exec,
-            workflow.Outputs);
+        await using var runtime = new WorkflowExecutionRuntime(
+            session,
+            workflow);
         var loggedOutputs = new Dictionary<string, DateTimeOffset>(
             StringComparer.Ordinal);
         var lastState = WorkflowExecutionState.Idle;
-        controller.SnapshotChanged += snapshot =>
+        runtime.SnapshotChanged += snapshot =>
         {
             if (snapshot.State != lastState)
             {
@@ -318,16 +284,14 @@ class Program
             }
         };
 
-        await controller.StartAsync(new WorkflowInvocation(
-            workflow.Id,
+        var result = await runtime.ExecuteAsync(
             inputs.ToDictionary(
                 pair => pair.Key,
                 pair => (object?)pair.Value,
                 StringComparer.Ordinal),
-            TimeSpan.FromSeconds(timeoutSec)));
-        await controller.WaitForTerminalAsync();
+            TimeSpan.FromSeconds(timeoutSec));
 
-        var terminal = controller.Snapshot;
+        var terminal = result.Snapshot;
         if (terminal.Outputs.Count > 0)
         {
             logger.LogInformation("Final outputs ({Count}):", terminal.Outputs.Count);
@@ -356,7 +320,6 @@ class Program
                 terminal.Error ?? "");
         }
 
-        await exec.DisconnectAsync();
     }
 
     private static string? GetArgValue(string[] args, string name)

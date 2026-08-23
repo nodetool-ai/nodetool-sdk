@@ -750,6 +750,7 @@ public class WorkflowExecutionControllerTests
         public bool IsConnected => true;
         public string ConnectionStatus => "connected";
         public string? LastError => null;
+        public string? ExecutionTargetId => null;
         public event Action<string>? ConnectionStatusChanged
         {
             add { }
@@ -764,92 +765,15 @@ public class WorkflowExecutionControllerTests
         public Task<IExecutionSession> ExecuteWorkflowAsync(
             string workflowId,
             Dictionary<string, object>? inputs = null,
+            WorkflowExecutionOptions? executionOptions = null,
             CancellationToken cancellationToken = default)
         {
+            LastExecutionOptions = executionOptions;
             Invocations.Add((
                 workflowId,
                 inputs ?? new Dictionary<string, object>()));
             return Task.FromResult(_sessions.Dequeue());
         }
-
-        public Task<IExecutionSession> ExecuteWorkflowAsync(
-            string workflowId,
-            Dictionary<string, object>? inputs,
-            WorkflowExecutionOptions? executionOptions,
-            CancellationToken cancellationToken = default)
-        {
-            LastExecutionOptions = executionOptions;
-            return ExecuteWorkflowAsync(workflowId, inputs, cancellationToken);
-        }
-
-        public Task<IExecutionSession> ExecuteWorkflowByNameAsync(
-            string workflowName,
-            Dictionary<string, object>? inputs = null,
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<IExecutionSession> ExecuteWorkflowByNameAsync(
-            string workflowName,
-            string inputName,
-            object? inputValue,
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<IExecutionSession> ExecuteWorkflowByNameAsync(
-            string workflowName,
-            CancellationToken cancellationToken = default,
-            params (string Name, object? Value)[] inputs)
-            => throw new NotSupportedException();
-
-        public Task<List<NodeMetadataResponse>> GetNodeTypesAsync(
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<NodeTypeInventoryResponse> GetNodeTypeInventoryAsync(
-            int cursor = 0,
-            int limit = 100,
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<NodeMetadataResponse?> GetNodeAsync(
-            string nodeType,
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<List<WorkflowResponse>> GetWorkflowsAsync(
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<WorkflowResponse?> GetWorkflowAsync(
-            string workflowId,
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<List<WorkflowSummaryResponse>> GetWorkflowSummariesAsync(
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<WorkflowInterfaceResponse> GetWorkflowInterfaceAsync(
-            string workflowId,
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<WorkflowInterfacesResponse> GetWorkflowInterfacesAsync(
-            IReadOnlyCollection<string> workflowIds,
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<List<AssetResponse>> GetAssetsAsync(
-            string? contentType = null,
-            string? parentId = null,
-            int pageSize = 10000,
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<AssetResponse?> GetAssetAsync(
-            string assetId,
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
 
         public Task<IExecutionSession> ExecuteGraphAsync(
             Graph graph,
@@ -860,6 +784,7 @@ public class WorkflowExecutionControllerTests
         public Task<IExecutionSession> ExecuteNodeAsync(
             string nodeType,
             Dictionary<string, object>? inputs = null,
+            WorkflowExecutionOptions? executionOptions = null,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 

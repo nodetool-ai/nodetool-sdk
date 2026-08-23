@@ -1,0 +1,49 @@
+name: SDK contract conformance
+
+on:
+  pull_request:
+    paths:
+      - "contracts/sdk-v1/**"
+      - "csharp/**"
+      - ".github/workflows/contract-conformance.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "contracts/sdk-v1/**"
+      - "csharp/**"
+      - ".github/workflows/contract-conformance.yml"
+  workflow_dispatch:
+
+jobs:
+  contract:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup NuGet
+        uses: nuget/setup-nuget@v2
+
+      - name: Verify generated wire contract
+        run: python csharp/generate-sdk-wire.py --check
+
+      - name: Build and test SDK plus VL adapter
+        shell: pwsh
+        run: |
+          .\csharp\regen-and-verify.ps1 `
+            -IncludeVL `
+            -SkipGeneration `
+            -SkipGitDiff `
+            -VerifySdkPackage `
+            -VerifyVLPackage

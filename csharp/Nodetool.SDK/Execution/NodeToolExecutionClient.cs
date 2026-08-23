@@ -1,13 +1,9 @@
 using System.Collections.Concurrent;
-using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using Nodetool.SDK.Api;
-using Nodetool.SDK.Api.Models;
 using Nodetool.SDK.Configuration;
 using Nodetool.SDK.Connection;
 using Nodetool.SDK.Diagnostics;
 using Nodetool.SDK.Types;
-using Nodetool.SDK.Values;
 using Nodetool.SDK.WebSocket;
 
 namespace Nodetool.SDK.Execution;
@@ -16,13 +12,12 @@ namespace Nodetool.SDK.Execution;
 /// Implementation of the NodeTool execution client using WebSocket communication.
 /// Manages connections, session tracking, and message routing.
 /// </summary>
-public class NodeToolExecutionClient : INodeToolExecutionClient
+internal sealed class NodeToolExecutionClient : INodeToolExecutionClient
 {
     private readonly INodeToolWebSocketTransport _webSocketClient;
     private readonly ILogger<NodeToolExecutionClient> _logger;
     private readonly NodeToolClientOptions _options;
     private readonly ConcurrentDictionary<string, ExecutionSession> _sessions;
-    private readonly ConcurrentDictionary<string, string> _workflowIdsByName;
     private readonly ConcurrentDictionary<string, byte> _recoveryMonitors = new();
     private readonly SemaphoreSlim _connectionSemaphore = new(1, 1);
     private readonly Uri _serverUri;
@@ -34,11 +29,6 @@ public class NodeToolExecutionClient : INodeToolExecutionClient
     private volatile bool _hasConnectedBefore;
     private volatile bool _autoReconnectEnabled;
     private volatile bool _disposed;
-    private readonly JsonSerializerOptions _jsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        PropertyNameCaseInsensitive = true
-    };
 
     /// <inheritdoc/>
     public bool IsConnected => _webSocketClient.IsConnected;
@@ -62,6 +52,9 @@ public class NodeToolExecutionClient : INodeToolExecutionClient
 
     /// <inheritdoc/>
     public event Action<string>? ConnectionStatusChanged;
+
+    private static string? NormalizeToken(string? token)
+        => string.IsNullOrWhiteSpace(token) ? null : token.Trim();
 
     /// <summary>
     /// Creates a new NodeTool execution client.
@@ -96,7 +89,6 @@ public class NodeToolExecutionClient : INodeToolExecutionClient
         AutoReconnectEnabled = _options.AutoReconnect;
         _logger = logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<NodeToolExecutionClient>.Instance;
         _sessions = new ConcurrentDictionary<string, ExecutionSession>();
-        _workflowIdsByName = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         // Create WebSocket client
         _webSocketClient =
@@ -186,21 +178,10 @@ public class NodeToolExecutionClient : INodeToolExecutionClient
     }
 
     /// <inheritdoc/>
-    public Task<IExecutionSession> ExecuteWorkflowAsync(
-        string workflowId,
-        Dictionary<string, object>? inputs = null,
-        CancellationToken cancellationToken = default)
-        => ExecuteWorkflowAsync(
-            workflowId,
-            inputs,
-            executionOptions: null,
-            cancellationToken);
-
-    /// <inheritdoc/>
     public async Task<IExecutionSession> ExecuteWorkflowAsync(
         string workflowId,
-        Dictionary<string, object>? inputs,
-        WorkflowExecutionOptions? executionOptions,
+        Dictionary<string, object>? inputs = null,
+        WorkflowExecutionOptions? executionOptions = null,
         CancellationToken cancellationToken = default)
     {
         // Pre-bind the client-generated job ID before sending. The current worker protocol
@@ -230,53 +211,6 @@ public class NodeToolExecutionClient : INodeToolExecutionClient
         await SendExecutionRequestAsync(command, jobId, session, cancellationToken);
 
         return session;
-    }
-
-    /// <inheritdoc/>
-    public async Task<IExecutionSession> ExecuteWorkflowByNameAsync(
-        string workflowName,
-        Dictionary<string, object>? inputs = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(workflowName))
-        {
-            throw new ArgumentException("Workflow name must not be empty.", nameof(workflowName));
-        }
-
-        var workflowId = await ResolveWorkflowIdByNameAsync(workflowName, cancellationToken);
-        return await ExecuteWorkflowAsync(workflowId, inputs, cancellationToken);
-    }
-
-    /// <inheritdoc/>
-    public Task<IExecutionSession> ExecuteWorkflowByNameAsync(
-        string workflowName,
-        string inputName,
-        object? inputValue,
-        CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(inputName))
-        {
-            throw new ArgumentException("Input name must not be empty.", nameof(inputName));
-        }
-
-        var inputs = new Dictionary<string, object> { [inputName] = inputValue! };
-        return ExecuteWorkflowByNameAsync(workflowName, inputs, cancellationToken);
-    }
-
-    /// <inheritdoc/>
-    public Task<IExecutionSession> ExecuteWorkflowByNameAsync(
-        string workflowName,
-        CancellationToken cancellationToken = default,
-        params (string Name, object? Value)[] inputs)
-    {
-        var dict = new Dictionary<string, object>(StringComparer.Ordinal);
-        foreach (var (name, value) in inputs)
-        {
-            if (string.IsNullOrWhiteSpace(name))
-                continue;
-            dict[name] = value!;
-        }
-        return ExecuteWorkflowByNameAsync(workflowName, dict, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -316,18 +250,7 @@ public class NodeToolExecutionClient : INodeToolExecutionClient
     public async Task<IExecutionSession> ExecuteNodeAsync(
         string nodeType,
         Dictionary<string, object>? inputs = null,
-        CancellationToken cancellationToken = default)
-        => await ExecuteNodeAsync(
-            nodeType,
-            inputs,
-            executionOptions: null,
-            cancellationToken).ConfigureAwait(false);
-
-    /// <inheritdoc/>
-    public async Task<IExecutionSession> ExecuteNodeAsync(
-        string nodeType,
-        Dictionary<string, object>? inputs,
-        WorkflowExecutionOptions? executionOptions,
+        WorkflowExecutionOptions? executionOptions = null,
         CancellationToken cancellationToken = default)
     {
         // Create a simple graph with just this node
@@ -547,372 +470,6 @@ public class NodeToolExecutionClient : INodeToolExecutionClient
             session.Dispose();
             throw;
         }
-    }
-
-    private async Task<string> ResolveWorkflowIdByNameAsync(string workflowName, CancellationToken cancellationToken)
-    {
-        if (_workflowIdsByName.TryGetValue(workflowName, out var cachedWorkflowId))
-        {
-            _logger.LogDebug("Using cached workflow ID for '{WorkflowName}': {WorkflowId}", workflowName, cachedWorkflowId);
-            return cachedWorkflowId;
-        }
-
-        var workflows = await GetWorkflowsAsync(cancellationToken);
-        var matches = workflows
-            .Where(w => string.Equals(w.Name, workflowName, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
-        if (matches.Count == 0)
-        {
-            var available = string.Join(", ", workflows.Select(w => w.Name));
-            throw new InvalidOperationException($"Workflow not found: '{workflowName}'. Available: {available}");
-        }
-
-        if (matches.Count > 1)
-        {
-            var ids = string.Join(", ", matches.Select(w => $"{w.Id} ({w.Name})"));
-            throw new InvalidOperationException(
-                $"Multiple workflows named '{workflowName}' found: {ids}. Use ExecuteWorkflowAsync(workflowId, ...) to disambiguate.");
-        }
-
-        var resolvedWorkflowId = matches[0].Id;
-        _workflowIdsByName[workflowName] = resolvedWorkflowId;
-        return resolvedWorkflowId;
-    }
-
-    /// <inheritdoc/>
-    public async Task<List<NodeMetadataResponse>> GetNodeTypesAsync(CancellationToken cancellationToken = default)
-    {
-        _logger.LogDebug("Fetching node types via WebSocket");
-        var raw = await SendReadRequestAsync(
-            "list_nodes",
-            new Dictionary<string, object?> { ["fields"] = "full" },
-            cancellationToken);
-        return DeserializeListResult<NodeMetadataResponse>(raw, "list_nodes", "nodes");
-    }
-
-    private static string? NormalizeToken(string? token)
-        => string.IsNullOrWhiteSpace(token) ? null : token.Trim();
-
-    private async Task<Dictionary<string, object?>?> SendReadRequestAsync(
-        string command,
-        Dictionary<string, object?>? data = null,
-        CancellationToken cancellationToken = default,
-        TimeSpan? timeout = null)
-    {
-        var requestId = Guid.NewGuid().ToString("N");
-        var policy = _options.ReadRetryPolicy;
-        for (var attempt = 1;
-             attempt <= policy.MaximumAttempts;
-             attempt++)
-        {
-            try
-            {
-                if (!_webSocketClient.IsConnected &&
-                    !await ConnectAsync(cancellationToken)
-                        .ConfigureAwait(false))
-                {
-                    throw new InvalidOperationException(
-                        LastError ??
-                        "Failed to connect before WebSocket read RPC.");
-                }
-
-                return await _webSocketClient.SendRequestAsync(
-                    command,
-                    data,
-                    cancellationToken,
-                    timeout,
-                    requestId).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (
-                cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex) when (
-                IsTransientReadFailure(ex) &&
-                attempt < policy.MaximumAttempts)
-            {
-                var delay = policy.GetDelay(attempt);
-                _logger.LogWarning(
-                    "WebSocket read RPC {Command} attempt {Attempt} failed; retrying after {DelayMs} ms: {Error}",
-                    command,
-                    attempt,
-                    delay.TotalMilliseconds,
-                    NodeToolDiagnosticRedactor.RedactText(
-                        ex.Message,
-                        _resolvedAuthToken,
-                        _apiKey));
-                await Task.Delay(delay, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-        }
-
-        throw new InvalidOperationException(
-            $"WebSocket read RPC '{command}' exhausted its retry policy.");
-    }
-
-    private static bool IsTransientReadFailure(Exception exception)
-        => exception is
-            InvalidOperationException or
-            OperationCanceledException or
-            IOException or
-            System.Net.WebSockets.WebSocketException;
-
-    /// <inheritdoc/>
-    public async Task<NodeTypeInventoryResponse> GetNodeTypeInventoryAsync(
-        int cursor = 0,
-        int limit = 100,
-        CancellationToken cancellationToken = default)
-    {
-        if (cursor < 0)
-            throw new ArgumentOutOfRangeException(nameof(cursor));
-        if (limit is < 1 or > 100)
-            throw new ArgumentOutOfRangeException(nameof(limit));
-
-        var raw = await SendReadRequestAsync(
-            "get_node_type_inventory",
-            new Dictionary<string, object?>
-            {
-                ["cursor"] = cursor,
-                ["limit"] = limit
-            },
-            cancellationToken);
-        var result = DeserializeRequiredResult<NodeTypeInventoryResponse>(
-            raw,
-            "get_node_type_inventory");
-        if (result.Version != 1 || !result.RegistryReady)
-            throw new InvalidDataException(
-                "The server returned an unsupported or unready node type inventory.");
-        return result;
-    }
-
-    /// <inheritdoc/>
-    public async Task<NodeMetadataResponse?> GetNodeAsync(string nodeType, CancellationToken cancellationToken = default)
-    {
-        _logger.LogDebug("Fetching node {NodeType} via WebSocket", nodeType);
-        var raw = await SendReadRequestAsync(
-            "get_node",
-            new Dictionary<string, object?> { ["node_type"] = nodeType },
-            cancellationToken);
-        return DeserializeSingleResult<NodeMetadataResponse>(raw, "get_node");
-    }
-
-    /// <inheritdoc/>
-    public async Task<List<WorkflowResponse>> GetWorkflowsAsync(CancellationToken cancellationToken = default)
-    {
-        _logger.LogDebug("Fetching workflows via WebSocket");
-        var raw = await SendReadRequestAsync(
-            "list_workflows",
-            new Dictionary<string, object?>(),
-            cancellationToken);
-        return DeserializeListResult<WorkflowResponse>(raw, "list_workflows", "workflows");
-    }
-
-    /// <inheritdoc/>
-    public async Task<WorkflowResponse?> GetWorkflowAsync(string workflowId, CancellationToken cancellationToken = default)
-    {
-        _logger.LogDebug("Fetching workflow {WorkflowId} via WebSocket", workflowId);
-        var raw = await SendReadRequestAsync(
-            "get_workflow",
-            new Dictionary<string, object?> { ["id"] = workflowId },
-            cancellationToken);
-        return DeserializeSingleResult<WorkflowResponse>(raw, "get_workflow");
-    }
-
-    /// <inheritdoc/>
-    public async Task<List<WorkflowSummaryResponse>> GetWorkflowSummariesAsync(
-        CancellationToken cancellationToken = default)
-    {
-        const int pageSize = 50;
-        var workflows = new List<WorkflowSummaryResponse>();
-        var visitedCursors = new HashSet<string>(StringComparer.Ordinal);
-        string? cursor = null;
-
-        do
-        {
-            var data = new Dictionary<string, object?> { ["limit"] = pageSize };
-            if (cursor != null)
-                data["cursor"] = cursor;
-            var raw = await SendReadRequestAsync(
-                "list_workflow_summaries",
-                data,
-                cancellationToken);
-            var page = DeserializeRequiredResult<WorkflowSummaryListResponse>(
-                raw,
-                "list_workflow_summaries");
-            workflows.AddRange(page.Workflows);
-            cursor = string.IsNullOrWhiteSpace(page.Next) ? null : page.Next;
-            if (cursor != null && !visitedCursors.Add(cursor))
-                throw new InvalidDataException(
-                    $"The workflow summary cursor repeated ({cursor}); pagination cannot advance.");
-        }
-        while (cursor != null);
-
-        return workflows;
-    }
-
-    /// <inheritdoc/>
-    public async Task<WorkflowInterfaceResponse> GetWorkflowInterfaceAsync(
-        string workflowId,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
-        var raw = await SendReadRequestAsync(
-            "get_workflow_interface",
-            new Dictionary<string, object?>
-            {
-                ["id"] = workflowId,
-                ["version"] = 1
-            },
-            cancellationToken);
-        var result = DeserializeRequiredResult<WorkflowInterfaceResponse>(
-            raw,
-            "get_workflow_interface");
-        ValidateWorkflowInterface(result, workflowId);
-        return result;
-    }
-
-    /// <inheritdoc/>
-    public async Task<WorkflowInterfacesResponse> GetWorkflowInterfacesAsync(
-        IReadOnlyCollection<string> workflowIds,
-        CancellationToken cancellationToken = default)
-    {
-        ValidateWorkflowIds(workflowIds);
-        var ids = workflowIds.ToArray();
-        var raw = await SendReadRequestAsync(
-            "get_workflow_interfaces",
-            new Dictionary<string, object?>
-            {
-                ["ids"] = ids,
-                ["version"] = 1
-            },
-            cancellationToken);
-        var result = DeserializeRequiredResult<WorkflowInterfacesResponse>(
-            raw,
-            "get_workflow_interfaces");
-        var requestedIds = ids.ToHashSet(StringComparer.Ordinal);
-        foreach (var workflowInterface in result.Interfaces)
-        {
-            ValidateWorkflowInterface(workflowInterface, workflowInterface.WorkflowId);
-            if (!requestedIds.Contains(workflowInterface.WorkflowId))
-                throw new InvalidDataException(
-                    "The workflow-interface batch contained an unrequested contract.");
-        }
-        return result;
-    }
-
-    /// <inheritdoc/>
-    public async Task<List<AssetResponse>> GetAssetsAsync(
-        string? contentType = null,
-        string? parentId = null,
-        int pageSize = 10000,
-        CancellationToken cancellationToken = default)
-    {
-        _logger.LogDebug("Fetching assets via WebSocket");
-        var data = new Dictionary<string, object?> { ["page_size"] = pageSize };
-        if (contentType != null) data["content_type"] = contentType;
-        if (parentId != null) data["parent_id"] = parentId;
-        var raw = await SendReadRequestAsync(
-            "list_assets",
-            data,
-            cancellationToken);
-        return DeserializeListResult<AssetResponse>(raw, "list_assets", "assets");
-    }
-
-    /// <inheritdoc/>
-    public async Task<AssetResponse?> GetAssetAsync(string assetId, CancellationToken cancellationToken = default)
-    {
-        _logger.LogDebug("Fetching asset {AssetId} via WebSocket", assetId);
-        var raw = await SendReadRequestAsync(
-            "get_asset",
-            new Dictionary<string, object?> { ["id"] = assetId },
-            cancellationToken);
-        return DeserializeSingleResult<AssetResponse>(raw, "get_asset");
-    }
-
-    private static void ThrowIfRpcError(Dictionary<string, object?>? raw, string command)
-    {
-        if (raw is null)
-            throw new InvalidOperationException($"No response received for '{command}'");
-        if (raw.TryGetValue("error", out var err) && err is not null)
-        {
-            var errorMap = NodeToolValue.From(err).AsMapOrEmpty();
-            var code = errorMap.GetValueOrDefault("code")?.AsString() ?? "UNKNOWN";
-            var msg = errorMap.GetValueOrDefault("message")?.AsString() ?? err.ToString()!;
-            var apiCode = errorMap.GetValueOrDefault("apiCode")?.AsString();
-            throw new SdkApiException(
-                SdkApiTransport.WebSocket,
-                apiCode ?? code,
-                string.Equals(
-                    apiCode,
-                    "SERVICE_UNAVAILABLE",
-                    StringComparison.Ordinal),
-                $"[{code}] {msg}");
-        }
-    }
-
-    internal T DeserializeRequiredResult<T>(
-        Dictionary<string, object?>? raw,
-        string command)
-    {
-        ThrowIfRpcError(raw, command);
-        if (raw is null || !raw.TryGetValue("result", out var resultObj) || resultObj is null)
-            throw new InvalidDataException($"The '{command}' response did not contain a result.");
-        return JsonSerializer.Deserialize<T>(
-            NodeToolValue.From(resultObj).ToJsonString(),
-            _jsonOptions) ?? throw new InvalidDataException(
-                $"The '{command}' response result could not be deserialized.");
-    }
-
-    private static void ValidateWorkflowIds(IReadOnlyCollection<string> workflowIds)
-    {
-        ArgumentNullException.ThrowIfNull(workflowIds);
-        if (workflowIds.Count is < 1 or > 100)
-            throw new ArgumentOutOfRangeException(
-                nameof(workflowIds),
-                "Expected between 1 and 100 workflow IDs.");
-        if (workflowIds.Any(string.IsNullOrWhiteSpace))
-            throw new ArgumentException("Workflow IDs cannot be empty.", nameof(workflowIds));
-        if (workflowIds.Distinct(StringComparer.Ordinal).Count() != workflowIds.Count)
-            throw new ArgumentException("Workflow IDs must be unique.", nameof(workflowIds));
-    }
-
-    private static void ValidateWorkflowInterface(
-        WorkflowInterfaceResponse workflowInterface,
-        string expectedWorkflowId)
-    {
-        if (workflowInterface.Version != 1 ||
-            !string.Equals(workflowInterface.Source, "server", StringComparison.Ordinal))
-        {
-            throw new InvalidDataException(
-                $"Workflow {expectedWorkflowId} returned an unsupported workflow-interface contract.");
-        }
-        if (!string.Equals(workflowInterface.WorkflowId, expectedWorkflowId, StringComparison.Ordinal))
-            throw new InvalidDataException(
-                $"Workflow-interface response ID '{workflowInterface.WorkflowId}' does not match '{expectedWorkflowId}'.");
-    }
-
-    internal List<T> DeserializeListResult<T>(Dictionary<string, object?>? raw, string command, string key)
-    {
-        ThrowIfRpcError(raw, command);
-        if (raw is null || !raw.TryGetValue("result", out var resultObj)) return new List<T>();
-        var resultMap = NodeToolValue.From(resultObj).AsMapOrEmpty();
-        if (!resultMap.TryGetValue(key, out var listValue))
-            return new List<T>();
-        return JsonSerializer.Deserialize<List<T>>(
-            listValue.ToJsonString(),
-            _jsonOptions) ?? new List<T>();
-    }
-
-    private T? DeserializeSingleResult<T>(Dictionary<string, object?>? raw, string command) where T : class
-    {
-        ThrowIfRpcError(raw, command);
-        if (raw is null || !raw.TryGetValue("result", out var resultObj) || resultObj is null)
-            return null;
-        return JsonSerializer.Deserialize<T>(
-            NodeToolValue.From(resultObj).ToJsonString(),
-            _jsonOptions);
     }
 
     private void OnMessageReceived(object? sender, MessageReceivedEventArgs args)
@@ -1165,7 +722,6 @@ public class NodeToolExecutionClient : INodeToolExecutionClient
         foreach (var session in _sessions.Values)
             session.Dispose();
         _sessions.Clear();
-        _workflowIdsByName.Clear();
         _recoveryMonitors.Clear();
         _lifetimeCts.Dispose();
         GC.SuppressFinalize(this);

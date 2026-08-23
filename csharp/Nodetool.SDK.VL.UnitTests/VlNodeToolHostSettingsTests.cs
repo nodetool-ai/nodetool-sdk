@@ -18,7 +18,6 @@ public sealed class VlNodeToolHostSettingsTests
         first.SetAutoReconnect(false);
         first.SetExecutionTimeoutSeconds(17);
         first.SetInlineMediaLimitBytes(2048);
-        first.SetUseWebSocketDiscovery(true);
         first.SetLoadNodes(false);
         first.SetShowAllNodes(true);
         first.SetLoadWorkflows(false);
@@ -36,7 +35,6 @@ public sealed class VlNodeToolHostSettingsTests
         Assert.Equal(17, first.ExecutionTimeoutSeconds);
         Assert.Equal(2048, first.InlineMediaLimitBytes);
         Assert.False(first.AutoReconnect);
-        Assert.True(first.UseWebSocketDiscovery);
         Assert.False(first.LoadNodes);
         Assert.True(first.ShowAllNodes);
         Assert.False(first.LoadWorkflows);
@@ -54,7 +52,6 @@ public sealed class VlNodeToolHostSettingsTests
             NodeToolClientProvider.DefaultExecutionTimeoutSeconds,
             second.ExecutionTimeoutSeconds);
         Assert.True(second.AutoReconnect);
-        Assert.False(second.UseWebSocketDiscovery);
         Assert.True(second.LoadNodes);
         Assert.False(second.ShowAllNodes);
         Assert.True(second.LoadWorkflows);

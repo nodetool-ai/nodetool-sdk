@@ -14,7 +14,16 @@ NodeTool backend  ←→  Nodetool.SDK  ←→  host adapter (vvvv, custom .NET,
  workflows, nodes, jobs
 ```
 
-Requires **NodeTool 0.7.0-rc.32** or newer ([download](https://nodetool.ai)).
+Requires **NodeTool 0.7.0-rc.36** or newer ([download](https://nodetool.ai)).
+
+Current release-candidate compatibility:
+
+| C# SDK | VL package | Minimum NodeTool | Protocol | Contract digest |
+| --- | --- | --- | --- | --- |
+| `0.1.6` | `0.1.6` | `0.7.0-rc.36` | `1` | `b9297a9cddb7778fcadbd7ef288a82761f64afe75369f54fd3ad3bcdccab9554` |
+
+The row remains a candidate until the NodeTool release asset is published and
+the SDK lock is updated from that release.
 
 ## VL.Nodetool for vvvv gamma
 
@@ -30,14 +39,17 @@ See VL SDK: **[vvvv/README.md](vvvv/README.md)**
 ```csharp
 using Nodetool.SDK.Connection;
 
-await using var connection = new NodeToolConnectionManager(new NodeToolConnectionProfile
+await using var connection = new NodeToolConnectionSession(new NodeToolConnectionProfile
 {
     ServerUrl = new Uri("http://127.0.0.1:7777"),
     TokenProvider = new StaticNodeToolTokenProvider("local")
 });
 
-var execution = await connection.GetConnectedClientAsync();
-var workflows = await execution.GetWorkflowSummariesAsync();
+using var services = await connection.CreateServicesAsync();
+var workflows = await services.Workflows.RefreshAsync();
+var execution = await connection.ExecuteWorkflowAsync(
+    workflows.Workflows[0].Id,
+    new Dictionary<string, object> { ["prompt"] = "hello" });
 ```
 
 Full API and usage: [`csharp/Nodetool.SDK/README.md`](csharp/Nodetool.SDK/README.md)

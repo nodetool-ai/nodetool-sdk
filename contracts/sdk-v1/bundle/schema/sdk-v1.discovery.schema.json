@@ -1,0 +1,1218 @@
+{
+  "$defs": {
+    "Error": {
+      "additionalProperties": true,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "type": "object"
+    },
+    "HttpError": {
+      "additionalProperties": true,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "type": "object"
+    },
+    "ModelCatalog": {
+      "additionalProperties": true,
+      "properties": {
+        "catalog_revision": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "entries": {
+          "items": {
+            "additionalProperties": true,
+            "properties": {
+              "availability": {
+                "enum": [
+                  "ready_local",
+                  "ready_remote",
+                  "downloadable",
+                  "downloading",
+                  "unavailable"
+                ],
+                "type": "string"
+              },
+              "compatibility": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "display_name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "key": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "recommended": {
+                "type": "boolean"
+              },
+              "repo_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "scope": {
+                "enum": [
+                  "local",
+                  "worker"
+                ],
+                "type": "string"
+              },
+              "size_on_disk": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "supported_tasks": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "wire_value": {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "key",
+              "display_name",
+              "compatibility",
+              "availability",
+              "recommended",
+              "scope",
+              "provider",
+              "id",
+              "repo_id",
+              "path",
+              "supported_tasks",
+              "size_on_disk",
+              "wire_value"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scope": {
+          "enum": [
+            "local",
+            "worker"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": "1",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "catalog_revision",
+        "scope",
+        "entries",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
+    "ModelCatalogEntry": {
+      "additionalProperties": true,
+      "properties": {
+        "availability": {
+          "enum": [
+            "ready_local",
+            "ready_remote",
+            "downloadable",
+            "downloading",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "compatibility": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "display_name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "key": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recommended": {
+          "type": "boolean"
+        },
+        "repo_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scope": {
+          "enum": [
+            "local",
+            "worker"
+          ],
+          "type": "string"
+        },
+        "size_on_disk": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "supported_tasks": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "wire_value": {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "key",
+        "display_name",
+        "compatibility",
+        "availability",
+        "recommended",
+        "scope",
+        "provider",
+        "id",
+        "repo_id",
+        "path",
+        "supported_tasks",
+        "size_on_disk",
+        "wire_value"
+      ],
+      "type": "object"
+    },
+    "ModelCatalogQuery": {
+      "additionalProperties": false,
+      "properties": {
+        "availability": {
+          "enum": [
+            "ready_local",
+            "ready_remote",
+            "downloadable",
+            "downloading",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "compatibility": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "cursor": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "limit": {
+          "default": 200,
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "provider": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "scope": {
+          "default": "local",
+          "enum": [
+            "local",
+            "worker"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "NodeTypeInventoryInput": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "default": 0,
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "limit": {
+          "default": 100,
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "NodeTypeInventoryOutput": {
+      "additionalProperties": true,
+      "properties": {
+        "cursor": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "node_count": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "provenance_counts": {
+          "additionalProperties": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "propertyNames": {
+            "enum": [
+              "typescript",
+              "python-package",
+              "python-bridge",
+              "loaded-metadata"
+            ],
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "python_bridge_ready": {
+          "type": "boolean"
+        },
+        "registry_ready": {
+          "const": true,
+          "type": "boolean"
+        },
+        "registry_revision": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type_count": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "types": {
+          "items": {
+            "additionalProperties": true,
+            "properties": {
+              "examples": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "direction": {
+                      "enum": [
+                        "input",
+                        "output"
+                      ],
+                      "type": "string"
+                    },
+                    "node_type": {
+                      "type": "string"
+                    },
+                    "pin": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "node_type",
+                    "pin",
+                    "direction"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              "input_uses": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "node_count": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "optional": {
+                "type": "boolean"
+              },
+              "output_uses": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "signature": {
+                "type": "string"
+              },
+              "sources": {
+                "additionalProperties": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "typescript",
+                    "python-package",
+                    "python-bridge",
+                    "loaded-metadata"
+                  ],
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "type": {
+                "type": "string"
+              },
+              "type_args": {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              "type_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "values": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "maxItems": 64,
+                "type": "array"
+              },
+              "values_truncated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "signature",
+              "type",
+              "type_name",
+              "optional",
+              "type_args",
+              "values",
+              "values_truncated",
+              "input_uses",
+              "output_uses",
+              "node_count",
+              "sources",
+              "examples"
+            ],
+            "type": "object"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "unavailable_packs": {
+          "items": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "version",
+        "registry_revision",
+        "registry_ready",
+        "python_bridge_ready",
+        "node_count",
+        "type_count",
+        "provenance_counts",
+        "cursor",
+        "next_cursor",
+        "types",
+        "unavailable_packs"
+      ],
+      "type": "object"
+    },
+    "WorkflowInterface": {
+      "$defs": {
+        "__schema0": {
+          "additionalProperties": {},
+          "properties": {
+            "optional": {
+              "type": "boolean"
+            },
+            "type": {
+              "type": "string"
+            },
+            "type_args": {
+              "items": {
+                "$ref": "#/$defs/WorkflowInterface/$defs/__schema0"
+              },
+              "type": "array"
+            },
+            "type_name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "values": {
+              "anyOf": [
+                {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        "__schema1": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/WorkflowInterface/$defs/__schema1"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/WorkflowInterface/$defs/__schema1"
+              },
+              "propertyNames": {
+                "type": "string"
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true,
+      "properties": {
+        "diagnostics": {
+          "items": {
+            "additionalProperties": true,
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "node_id": {
+                "type": "string"
+              },
+              "pin_name": {
+                "type": "string"
+              },
+              "severity": {
+                "enum": [
+                  "warning",
+                  "error"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "severity",
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "etag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inputs": {
+          "items": {
+            "additionalProperties": true,
+            "properties": {
+              "default": {
+                "$ref": "#/$defs/WorkflowInterface/$defs/__schema1"
+              },
+              "description": {
+                "type": "string"
+              },
+              "max": {
+                "type": "number"
+              },
+              "min": {
+                "type": "number"
+              },
+              "name": {
+                "type": "string"
+              },
+              "node_id": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "type": {
+                "$ref": "#/$defs/WorkflowInterface/$defs/__schema0"
+              }
+            },
+            "required": [
+              "node_id",
+              "name",
+              "description",
+              "type",
+              "required",
+              "default"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "outputs": {
+          "items": {
+            "additionalProperties": true,
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "node_id": {
+                "type": "string"
+              },
+              "stream": {
+                "type": "boolean"
+              },
+              "type": {
+                "$ref": "#/$defs/WorkflowInterface/$defs/__schema0"
+              }
+            },
+            "required": [
+              "node_id",
+              "name",
+              "description",
+              "type",
+              "stream"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "const": "server",
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        },
+        "workflow_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "workflow_id",
+        "etag",
+        "source",
+        "inputs",
+        "outputs",
+        "diagnostics"
+      ],
+      "type": "object"
+    },
+    "WorkflowInterfaceInput": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "WorkflowInterfacesInput": {
+      "additionalProperties": false,
+      "properties": {
+        "ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "ids",
+        "version"
+      ],
+      "type": "object"
+    },
+    "WorkflowInterfacesOutput": {
+      "$defs": {
+        "__schema0": {
+          "additionalProperties": {},
+          "properties": {
+            "optional": {
+              "type": "boolean"
+            },
+            "type": {
+              "type": "string"
+            },
+            "type_args": {
+              "items": {
+                "$ref": "#/$defs/WorkflowInterfacesOutput/$defs/__schema0"
+              },
+              "type": "array"
+            },
+            "type_name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "values": {
+              "anyOf": [
+                {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        "__schema1": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/WorkflowInterfacesOutput/$defs/__schema1"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/WorkflowInterfacesOutput/$defs/__schema1"
+              },
+              "propertyNames": {
+                "type": "string"
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true,
+      "properties": {
+        "errors": {
+          "items": {
+            "additionalProperties": true,
+            "properties": {
+              "code": {
+                "enum": [
+                  "workflow_not_found",
+                  "invalid_graph"
+                ],
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "workflow_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "workflow_id",
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "interfaces": {
+          "items": {
+            "additionalProperties": true,
+            "properties": {
+              "diagnostics": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "node_id": {
+                      "type": "string"
+                    },
+                    "pin_name": {
+                      "type": "string"
+                    },
+                    "severity": {
+                      "enum": [
+                        "warning",
+                        "error"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "severity",
+                    "code",
+                    "message"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "etag": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "inputs": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "default": {
+                      "$ref": "#/$defs/WorkflowInterfacesOutput/$defs/__schema1"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "max": {
+                      "type": "number"
+                    },
+                    "min": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "node_id": {
+                      "type": "string"
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "$ref": "#/$defs/WorkflowInterfacesOutput/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "node_id",
+                    "name",
+                    "description",
+                    "type",
+                    "required",
+                    "default"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "outputs": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "description": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "node_id": {
+                      "type": "string"
+                    },
+                    "stream": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "$ref": "#/$defs/WorkflowInterfacesOutput/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "node_id",
+                    "name",
+                    "description",
+                    "type",
+                    "stream"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "source": {
+                "const": "server",
+                "type": "string"
+              },
+              "version": {
+                "const": 1,
+                "type": "number"
+              },
+              "workflow_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "version",
+              "workflow_id",
+              "etag",
+              "source",
+              "inputs",
+              "outputs",
+              "diagnostics"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "interfaces",
+        "errors"
+      ],
+      "type": "object"
+    },
+    "WorkflowSummariesInput": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "default": 50,
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "WorkflowSummariesOutput": {
+      "additionalProperties": true,
+      "properties": {
+        "next": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "workflows": {
+          "items": {
+            "additionalProperties": true,
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "registry_revision": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "revision": {
+                "type": "string"
+              },
+              "run_mode": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "description",
+              "revision",
+              "registry_revision",
+              "run_mode"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflows",
+        "next"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://nodetool.ai/schemas/sdk/v1/discovery.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Public NodeTool SDK v1 discovery and correlated read-only RPC components.",
+  "title": "NodeTool SDK v1 discovery profile"
+}

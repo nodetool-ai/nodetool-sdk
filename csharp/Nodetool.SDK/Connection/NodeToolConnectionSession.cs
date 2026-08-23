@@ -1,16 +1,19 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nodetool.SDK.Api;
 using Nodetool.SDK.Api.Models;
 using Nodetool.SDK.Diagnostics;
 using Nodetool.SDK.Execution;
+using Nodetool.SDK.Models;
+using Nodetool.SDK.Workflows;
 
 namespace Nodetool.SDK.Connection;
 
 /// <summary>
-/// Owns the replaceable connection manager for one host connection slot.
-/// Host adapters can change profiles without implementing client disposal,
-/// stale-connect rejection, or connection status projection themselves.
+/// Primary SDK entry point for one replaceable NodeTool connection. It
+/// coordinates HTTP services and WebSocket execution behind one stable facade.
 /// </summary>
 public sealed class NodeToolConnectionSession :
     INodeToolExecutionConnection,
@@ -50,7 +53,7 @@ public sealed class NodeToolConnectionSession :
         }
     }
 
-    public INodeToolExecutionClient? CurrentClient
+    internal INodeToolExecutionClient? CurrentClient
     {
         get
         {
@@ -60,6 +63,7 @@ public sealed class NodeToolConnectionSession :
     }
 
     public bool IsConnected => CurrentClient?.IsConnected == true;
+    public string? ExecutionTargetId => CurrentClient?.ExecutionTargetId;
     public bool IsDisposed
     {
         get
@@ -164,7 +168,7 @@ public sealed class NodeToolConnectionSession :
         return true;
     }
 
-    public async Task<INodetoolClient> GetApiClientAsync(
+    internal async Task<INodetoolClient> GetApiClientAsync(
         CancellationToken cancellationToken = default)
     {
         var (manager, generation) = GetOrCreateManager();
@@ -185,7 +189,143 @@ public sealed class NodeToolConnectionSession :
         return capabilities;
     }
 
-    public async Task<INodeToolExecutionClient> GetConnectedClientAsync(
+    /// <summary>
+    /// Creates one disposable set of discovery, model, preflight, and asset
+    /// services for the current profile. HTTP discovery remains usable before
+    /// a WebSocket execution connection is established.
+    /// </summary>
+    public async Task<NodeToolSessionServices> CreateServicesAsync(
+        string modelScope = SdkModelScopes.Local,
+        CancellationToken cancellationToken = default)
+    {
+        var api = await GetApiClientAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var profile = Profile;
+        var cacheScope = CreateCacheScope(
+            profile.ResolveApiBaseUrl(),
+            profile.UserId,
+            AuthToken);
+        var workflowCatalog = new WorkflowCatalog(
+            api,
+            cacheScope,
+            logger: _loggerFactory.CreateLogger<WorkflowCatalog>());
+        var modelCatalog = new ModelCatalog(
+            api,
+            cacheScope,
+            modelScope,
+            logger: _loggerFactory.CreateLogger<ModelCatalog>());
+        var modelDownloads = new ModelDownloadService(
+            api,
+            modelScope,
+            modelCatalog);
+        return new NodeToolSessionServices(
+            api,
+            workflowCatalog,
+            modelCatalog,
+            modelDownloads,
+            profile.ResolveApiBaseUrl(),
+            AuthToken,
+            _httpClient);
+    }
+
+    /// <summary>
+    /// Connects when necessary and starts a workflow through the current
+    /// execution client.
+    /// </summary>
+    public async Task<IExecutionSession> ExecuteWorkflowAsync(
+        string workflowId,
+        Dictionary<string, object>? inputs = null,
+        WorkflowExecutionOptions? executionOptions = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (executionOptions is not null)
+        {
+            if (WorkflowExecutionOptionNegotiator.IsDefault(executionOptions))
+            {
+                executionOptions = null;
+            }
+            else
+            {
+                var capabilities = await GetSdkCapabilitiesAsync(
+                    cancellationToken).ConfigureAwait(false);
+                WorkflowExecutionOptionNegotiator.EnsureSupported(
+                    capabilities,
+                    executionOptions);
+            }
+        }
+        var client = await GetConnectedClientAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return await client.ExecuteWorkflowAsync(
+            workflowId,
+            inputs,
+            executionOptions,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IExecutionSession> ExecuteGraphAsync(
+        Types.Graph graph,
+        Dictionary<string, object>? inputs = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(graph);
+        var client = await GetConnectedClientAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return await client.ExecuteGraphAsync(
+            graph,
+            inputs,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IExecutionSession> ExecuteNodeAsync(
+        string nodeType,
+        Dictionary<string, object>? inputs = null,
+        WorkflowExecutionOptions? executionOptions = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nodeType);
+        await EnsureExecutionOptionsSupportedAsync(
+            executionOptions,
+            cancellationToken).ConfigureAwait(false);
+        var client = await GetConnectedClientAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return await client.ExecuteNodeAsync(
+            nodeType,
+            inputs,
+            executionOptions,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task CancelJobAsync(
+        string jobId,
+        string? workflowId = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(jobId);
+        var client = await GetConnectedClientAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (client is not NodeToolExecutionClient executionClient)
+            throw new InvalidOperationException("The active execution client cannot cancel jobs.");
+        await executionClient.CancelJobAsync(
+            jobId,
+            workflowId,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task EnsureExecutionOptionsSupportedAsync(
+        WorkflowExecutionOptions? executionOptions,
+        CancellationToken cancellationToken)
+    {
+        if (executionOptions is null ||
+            WorkflowExecutionOptionNegotiator.IsDefault(executionOptions))
+            return;
+        var capabilities = await GetSdkCapabilitiesAsync(cancellationToken)
+            .ConfigureAwait(false);
+        WorkflowExecutionOptionNegotiator.EnsureSupported(
+            capabilities,
+            executionOptions);
+    }
+
+    internal async Task<INodeToolExecutionClient> GetConnectedClientAsync(
         CancellationToken cancellationToken = default)
     {
         var (manager, generation) = GetOrCreateManager();
@@ -348,11 +488,27 @@ public sealed class NodeToolConnectionSession :
         _ = profile.ResolveWorkerWebSocketUrl();
     }
 
+    private static string CreateCacheScope(
+        Uri apiBaseUrl,
+        string? userId,
+        string? authToken)
+    {
+        var identity = $"{apiBaseUrl.AbsoluteUri}|{userId}|{authToken}";
+        var digest = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
+        return $"{apiBaseUrl.AbsoluteUri}|{digest[..16]}";
+    }
+
     private void Unsubscribe(INodeToolExecutionClient? client)
     {
         if (client != null)
             client.ConnectionStatusChanged -= OnClientStatusChanged;
     }
+
+    Task<INodeToolExecutionClient>
+        INodeToolExecutionConnection.GetConnectedClientAsync(
+            CancellationToken cancellationToken)
+        => GetConnectedClientAsync(cancellationToken);
 
     public void Dispose()
     {

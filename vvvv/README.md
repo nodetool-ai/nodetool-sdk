@@ -96,7 +96,6 @@ Useful Connect-node options:
 
 - **AutoReconnect** (default on) — retries after unexpected disconnects; active jobs can reconnect via `reconnect_job`
 - **RefreshDiscovery** — refresh workflow and node catalogs without restarting vvvv
-- **UseWebSocketDiscovery** — switch catalog fetching to MessagePack RPC over the open socket (HTTP is the default bootstrap transport)
 - **EventDetail** — `Outputs` for low-overhead interactive use; `Full` for complete execution visibility; `Terminal` for final results only
 
 Further adapter details: [`csharp/Nodetool.SDK.VL/README.md`](../csharp/Nodetool.SDK.VL/README.md)

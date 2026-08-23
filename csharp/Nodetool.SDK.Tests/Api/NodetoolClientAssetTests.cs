@@ -37,8 +37,9 @@ public class NodetoolClientAssetTests
             };
         });
         using var httpClient = new HttpClient(handler);
-        var client = new NodetoolClient(httpClient);
-        client.Configure("http://localhost:7777");
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
         using var content = new MemoryStream(new byte[] { 1, 2, 3 });
 
         var asset = await client.UploadAssetAsync(
@@ -86,8 +87,9 @@ public class NodetoolClientAssetTests
             };
         });
         using var httpClient = new HttpClient(handler);
-        var client = new NodetoolClient(httpClient);
-        client.Configure("http://localhost:7777");
+        var client = new NodetoolClient(
+            new Uri("http://localhost:7777"),
+            httpClient: httpClient);
         using var content = new MemoryStream(new byte[] { 1, 2, 3 });
 
         var asset = await client.UploadTemporaryAssetAsync(

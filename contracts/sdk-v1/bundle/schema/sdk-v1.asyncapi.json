@@ -1,0 +1,65 @@
+{
+  "asyncapi": "3.0.0",
+  "channels": {
+    "sdkExecution": {
+      "address": "/ws",
+      "messages": {
+        "executionCommand": {
+          "contentType": "application/msgpack",
+          "description": "An authenticated SDK workflow-execution command encoded as MessagePack.",
+          "name": "SdkExecutionCommand",
+          "payload": {
+            "$ref": "./sdk-v1.execution.schema.json#/$defs/ExecutionCommand"
+          }
+        },
+        "executionEvent": {
+          "contentType": "application/msgpack",
+          "description": "An execution target, replay header, live job event, terminal result, or protocol rejection.",
+          "name": "SdkExecutionEvent",
+          "payload": {
+            "$ref": "./sdk-v1.execution.schema.json#/$defs/ExecutionEvent"
+          }
+        }
+      }
+    }
+  },
+  "info": {
+    "description": "MessagePack WebSocket contract for NodeTool SDK v1 RPC and workflow execution. JSON text remains diagnostic compatibility behavior.",
+    "title": "NodeTool SDK WebSocket API",
+    "version": "1"
+  },
+  "operations": {
+    "receiveExecutionEvent": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/sdkExecution"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/sdkExecution/messages/executionEvent"
+        }
+      ]
+    },
+    "sendExecutionCommand": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/sdkExecution"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/sdkExecution/messages/executionCommand"
+        }
+      ]
+    }
+  },
+  "servers": {
+    "local": {
+      "description": "Local trusted connections may omit credentials; remote deployments authenticate the WebSocket upgrade.",
+      "host": "127.0.0.1:7777",
+      "pathname": "/ws",
+      "protocol": "ws"
+    }
+  },
+  "x-nodetool-default-encoding": "messagepack",
+  "x-nodetool-status": "draft"
+}

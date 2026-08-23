@@ -3,7 +3,6 @@ using Nodetool.SDK.Api;
 using Nodetool.SDK.Api.Models;
 using Nodetool.SDK.VL.Models;
 using Nodetool.SDK.Configuration;
-using Nodetool.SDK.Execution;
 using Nodetool.SDK.Workflows;
 using System.Security.Cryptography;
 using System.Text;
@@ -17,7 +16,6 @@ namespace Nodetool.SDK.VL.Services;
 public class WorkflowMetadataService : IDisposable
 {
     private INodetoolClient _client;
-    private INodeToolExecutionClient? _webSocketClient;
     private readonly ILogger<WorkflowMetadataService>? _logger;
     private bool _ownsClient;
     private WorkflowCatalog _catalog;
@@ -30,75 +28,43 @@ public class WorkflowMetadataService : IDisposable
     public string InterfaceSource { get; private set; } = "unknown";
     public string? LastError { get; private set; }
     public int CacheHitCount { get; private set; }
-    public string DiscoveryTransport => _webSocketClient is null ? "HTTP" : "WebSocket";
+    public string DiscoveryTransport => "HTTP";
     internal bool IsDisposed => _disposed;
 
     public WorkflowMetadataService(
-        ILogger<WorkflowMetadataService>? logger = null,
-        INodeToolExecutionClient? webSocketClient = null)
-        : this(new NodetoolClient(), logger, webSocketClient, ownsClient: true)
+        ILogger<WorkflowMetadataService>? logger = null)
+        : this(
+            new NodetoolClient(new Uri(NodetoolConstants.Defaults.BaseUrl)),
+            logger,
+            ownsClient: true)
     {
     }
 
     internal WorkflowMetadataService(
         INodetoolClient client,
         ILogger<WorkflowMetadataService>? logger = null,
-        INodeToolExecutionClient? webSocketClient = null,
         bool ownsClient = false)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _logger = logger;
-        _webSocketClient = webSocketClient?.IsConnected == true ? webSocketClient : null;
         _ownsClient = ownsClient;
         
-        // Configure with default base URL - can be overridden by calling Configure
-        _client.Configure(NodetoolConstants.Defaults.BaseUrl);
         _catalog = CreateCatalog(_cacheScope);
         
         _logger?.LogDebug("WorkflowMetadataService initialized with base URL: {BaseUrl}", NodetoolConstants.Defaults.BaseUrl);
     }
 
-    /// <summary>
-    /// Configure the service with custom options
-    /// </summary>
-    public void Configure(NodetoolOptions options)
-        => Configure(options, _webSocketClient);
-
-    internal void Configure(
-        NodetoolOptions options,
-        INodeToolExecutionClient? webSocketClient)
-        => Configure(
-            _client,
-            options,
-            webSocketClient,
-            configureClient: true);
-
     internal void Configure(
         INodetoolClient client,
-        NodetoolOptions options,
-        INodeToolExecutionClient? webSocketClient)
-        => Configure(
-            client,
-            options,
-            webSocketClient,
-            configureClient: false);
-
-    private void Configure(
-        INodetoolClient client,
-        NodetoolOptions options,
-        INodeToolExecutionClient? webSocketClient,
-        bool configureClient)
+        Uri apiBaseUrl,
+        string? authToken)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(client);
-        ArgumentNullException.ThrowIfNull(options);
-        var selectedWebSocketClient =
-            webSocketClient?.IsConnected == true
-                ? webSocketClient
-                : null;
+        ArgumentNullException.ThrowIfNull(apiBaseUrl);
         var nextCacheScope = CreateCacheScope(
-            options.BaseUrl,
-            options.ApiKey);
+            apiBaseUrl.AbsoluteUri,
+            authToken);
         var configurationChanged =
             !string.Equals(
                 _cacheScope,
@@ -106,13 +72,8 @@ public class WorkflowMetadataService : IDisposable
                 StringComparison.Ordinal) ||
             !ReferenceEquals(
                 _client,
-                client) ||
-            !ReferenceEquals(
-                _webSocketClient,
-                selectedWebSocketClient);
+                client);
 
-        if (configureClient)
-            client.Configure(options.BaseUrl, options.ApiKey);
         if (!configurationChanged)
             return;
 
@@ -120,9 +81,8 @@ public class WorkflowMetadataService : IDisposable
         var disposePreviousClient = _ownsClient &&
                                     !ReferenceEquals(previousClient, client);
         _client = client;
-        _ownsClient = configureClient && _ownsClient;
+        _ownsClient = false;
         _cacheScope = nextCacheScope;
-        _webSocketClient = selectedWebSocketClient;
         _catalog.Dispose();
         _catalog = CreateCatalog(_cacheScope);
         if (disposePreviousClient)
@@ -216,7 +176,7 @@ public class WorkflowMetadataService : IDisposable
 
     private WorkflowCatalog CreateCatalog(string scope)
         => new(
-            (IWorkflowDiscoveryClient?)_webSocketClient ?? _client,
+            _client,
             scope,
             TimeSpan.FromMinutes(NodetoolConstants.Defaults.CacheValidTimeMinutes));
 
