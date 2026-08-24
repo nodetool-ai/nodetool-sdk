@@ -225,22 +225,20 @@ public static class NodeToolClientProvider
         WorkflowAssetPersistence value)
         => Settings.SetWorkflowAssetPersistence(value);
 
-    internal static async Task<WorkflowExecutionOptions?>
-        ResolveExecutionOptionsAsync(
-            CancellationToken cancellationToken = default)
-    {
-        var options = Settings.ExecutionOptions;
-        if (WorkflowExecutionOptionNegotiator.IsServerDefault(options))
-            return null;
-
-        var capabilities = await Session
-            .GetSdkCapabilitiesAsync(cancellationToken)
-            .ConfigureAwait(false);
-        WorkflowExecutionOptionNegotiator.EnsureSupported(
-            capabilities,
-            options);
-        return options;
-    }
+    /// <summary>
+    /// Runs one generated VL node through the host-owned portable connection
+    /// session. Capability negotiation and wire-default handling remain in the
+    /// base SDK rather than being duplicated by the VL adapter.
+    /// </summary>
+    internal static Task<IExecutionSession> ExecuteNodeAsync(
+        string nodeType,
+        Dictionary<string, object>? inputs,
+        CancellationToken cancellationToken = default)
+        => Session.ExecuteNodeAsync(
+            nodeType,
+            inputs,
+            Settings.ExecutionOptions,
+            cancellationToken);
 
     internal static async Task<bool> SupportsTemporaryAssetUploadAsync(
         CancellationToken cancellationToken = default)

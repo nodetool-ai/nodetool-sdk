@@ -367,10 +367,6 @@ namespace Nodetool.SDK.VL.Nodes
                 }
                 AppendDebug("connected");
 
-                var client = NodeToolClientProvider.GetClient();
-                var executionOptions = await NodeToolClientProvider
-                    .ResolveExecutionOptionsAsync(linked.Token)
-                    .ConfigureAwait(false);
                 var hasMediaInputs =
                     _nodeMetadata.Properties?.Any(property =>
                         ContainsPreparedMediaReference(property.Type)) ==
@@ -411,10 +407,9 @@ namespace Nodetool.SDK.VL.Nodes
                 var nodeTerminalTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 try
                 {
-                    session = await client.ExecuteNodeAsync(
+                    session = await NodeToolClientProvider.ExecuteNodeAsync(
                         _nodeMetadata.NodeType,
                         inputData,
-                        executionOptions,
                         linked.Token);
                     lock (_lock)
                     {
