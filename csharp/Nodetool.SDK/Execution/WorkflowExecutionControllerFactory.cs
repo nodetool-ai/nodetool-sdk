@@ -5,39 +5,57 @@ namespace Nodetool.SDK.Execution;
 
 /// <summary>
 /// Creates a host-neutral workflow controller from an authoritative workflow
-/// descriptor and one connection profile.
+/// descriptor and a required SDK capability source.
 /// </summary>
 public static class WorkflowExecutionControllerFactory
 {
+    /// <summary>
+    /// Creates a controller using a host-owned, normally cached capability
+    /// provider.
+    /// </summary>
     public static WorkflowExecutionController Create(
         INodeToolExecutionClient executionClient,
         WorkflowDescriptor workflow,
-        Uri? apiBaseUrl = null,
-        string? authToken = null,
-        HttpClient? httpClient = null,
-        Func<CancellationToken, Task<Api.Models.SdkCapabilitiesResponse>>?
-            capabilitiesProvider = null)
+        Func<CancellationToken, Task<Api.Models.SdkCapabilitiesResponse>>
+            capabilitiesProvider)
     {
         ArgumentNullException.ThrowIfNull(executionClient);
         ArgumentNullException.ThrowIfNull(workflow);
-
-        Func<CancellationToken, Task<Api.Models.SdkCapabilitiesResponse>>?
-            getCapabilities = capabilitiesProvider ?? (
-                apiBaseUrl == null
-                ? null
-                : async cancellationToken =>
-                {
-                    using var client = new NodetoolClient(
-                        apiBaseUrl,
-                        authToken,
-                        httpClient);
-                    return await client.GetSdkCapabilitiesAsync(
-                        cancellationToken);
-                });
+        ArgumentNullException.ThrowIfNull(capabilitiesProvider);
 
         return new WorkflowExecutionController(
             executionClient,
             workflow.Outputs,
-            getCapabilities);
+            capabilitiesProvider);
+    }
+
+    /// <summary>
+    /// Creates a controller that resolves capabilities from the SDK HTTP API.
+    /// </summary>
+    public static WorkflowExecutionController Create(
+        INodeToolExecutionClient executionClient,
+        WorkflowDescriptor workflow,
+        Uri apiBaseUrl,
+        string? authToken = null,
+        HttpClient? httpClient = null)
+    {
+        ArgumentNullException.ThrowIfNull(executionClient);
+        ArgumentNullException.ThrowIfNull(workflow);
+        ArgumentNullException.ThrowIfNull(apiBaseUrl);
+
+        async Task<Api.Models.SdkCapabilitiesResponse> GetCapabilitiesAsync(
+            CancellationToken cancellationToken)
+        {
+            using var client = new NodetoolClient(
+                apiBaseUrl,
+                authToken,
+                httpClient);
+            return await client.GetSdkCapabilitiesAsync(cancellationToken);
+        }
+
+        return new WorkflowExecutionController(
+            executionClient,
+            workflow.Outputs,
+            GetCapabilitiesAsync);
     }
 }

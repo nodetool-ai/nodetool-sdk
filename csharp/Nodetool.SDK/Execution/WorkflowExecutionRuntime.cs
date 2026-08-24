@@ -319,9 +319,6 @@ public sealed class WorkflowExecutionRuntime : IAsyncDisposable, IDisposable
             controller = WorkflowExecutionControllerFactory.Create(
                 client,
                 _workflow,
-                _connection.ApiBaseUrl,
-                _connection.AuthToken,
-                _httpClient,
                 _connection.GetSdkCapabilitiesAsync);
             controller.SnapshotChanged += OnSnapshotChanged;
             controller.StreamReceived += OnStreamReceived;

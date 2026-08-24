@@ -18,7 +18,7 @@ namespace Nodetool.SDK.Execution;
 public sealed class WorkflowExecutionController : IDisposable, IAsyncDisposable
 {
     private readonly INodeToolExecutionClient _client;
-    private readonly Func<CancellationToken, Task<SdkCapabilitiesResponse>>?
+    private readonly Func<CancellationToken, Task<SdkCapabilitiesResponse>>
         _getCapabilities;
     private readonly Dictionary<string, string> _routes;
     private readonly object _gate = new();
@@ -39,11 +39,12 @@ public sealed class WorkflowExecutionController : IDisposable, IAsyncDisposable
     public WorkflowExecutionController(
         INodeToolExecutionClient client,
         IEnumerable<WorkflowOutputDescriptor> outputs,
-        Func<CancellationToken, Task<SdkCapabilitiesResponse>>?
-            getCapabilities = null)
+        Func<CancellationToken, Task<SdkCapabilitiesResponse>>
+            getCapabilities)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
-        _getCapabilities = getCapabilities;
+        _getCapabilities = getCapabilities ??
+            throw new ArgumentNullException(nameof(getCapabilities));
         ArgumentNullException.ThrowIfNull(outputs);
         _routes = BuildRoutes(outputs);
     }
@@ -254,13 +255,6 @@ public sealed class WorkflowExecutionController : IDisposable, IAsyncDisposable
         {
             return null;
         }
-        if (_getCapabilities is null)
-        {
-            throw new NotSupportedException(
-                "Non-default execution options require SDK capability " +
-                "negotiation before submission.");
-        }
-
         var capabilities = await _getCapabilities(cancellationToken);
         WorkflowExecutionOptionNegotiator.EnsureSupported(
             capabilities,

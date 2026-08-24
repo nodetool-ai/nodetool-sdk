@@ -31,23 +31,32 @@ public class WorkflowExecutionControllerTests
     }
 
     [Fact]
-    public async Task RejectsNonDefaultOptionsWithoutCapabilityNegotiation()
+    public async Task DefaultInvocationForwardsNonPersistentExecutionOptions()
     {
         using var session = new ExecutionSession("job-options", "workflow-options");
         using var client = new FakeExecutionClient(session);
-        await using var controller = CreateController(
-            client,
-            capabilityNegotiation: false);
+        await using var controller = CreateController(client);
 
-        var snapshot = await controller.StartAsync(new WorkflowInvocation(
-            "workflow-options",
-            new Dictionary<string, object?>(),
-            ExecutionOptions: new WorkflowExecutionOptions(
-                WorkflowPersistence.None)));
+        await controller.StartAsync(new WorkflowInvocation("workflow-options"));
 
-        Assert.Equal(WorkflowExecutionState.Failed, snapshot.State);
-        Assert.Contains("capability", snapshot.Error, StringComparison.OrdinalIgnoreCase);
-        Assert.Empty(client.Invocations);
+        Assert.Equal(
+            new WorkflowExecutionOptions(),
+            client.LastExecutionOptions);
+        Assert.Equal(
+            WorkflowPersistence.None,
+            client.LastExecutionOptions?.Persistence);
+    }
+
+    [Fact]
+    public void ConstructorRejectsMissingCapabilityProvider()
+    {
+        using var client = new FakeExecutionClient();
+
+        Assert.Throws<ArgumentNullException>(() =>
+            new WorkflowExecutionController(
+                client,
+                Array.Empty<WorkflowOutputDescriptor>(),
+                null!));
     }
 
     [Fact]
@@ -384,6 +393,12 @@ public class WorkflowExecutionControllerTests
 
         Assert.Equal(1, connection.ConnectCalls);
         Assert.Equal("hello", client.Invocations[0].Inputs["prompt"]);
+        Assert.Equal(
+            new WorkflowExecutionOptions(),
+            client.LastExecutionOptions);
+        Assert.Equal(
+            WorkflowPersistence.None,
+            client.LastExecutionOptions?.Persistence);
         Assert.Equal("live", streamedInput?.value);
         Assert.Equal("streamed", streamedOutput?.Content.AsString());
         Assert.Equal(
@@ -582,8 +597,7 @@ public class WorkflowExecutionControllerTests
     private static WorkflowExecutionController CreateController(
         INodeToolExecutionClient client,
         Func<CancellationToken, Task<SdkCapabilitiesResponse>>?
-            getCapabilities = null,
-        bool capabilityNegotiation = true)
+            getCapabilities = null)
         => new(
             client,
             [
@@ -599,9 +613,7 @@ public class WorkflowExecutionControllerTests
                         TypeArguments: []),
                     Stream: true)
             ],
-            capabilityNegotiation
-                ? getCapabilities ?? (_ => Task.FromResult(SupportedCapabilities()))
-                : null);
+            getCapabilities ?? (_ => Task.FromResult(SupportedCapabilities())));
 
     private static WorkflowDescriptor CreateDescriptor()
         => new(
