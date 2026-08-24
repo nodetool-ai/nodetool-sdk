@@ -14,7 +14,7 @@ The `VL.Nodetool` package connects vvvv to a running NodeTool backend over local
 
 ### 1. Start NodeTool
 
-Download [NodeTool 0.7.0-rc.32 or newer](https://nodetool.ai/studio) and launch it. The app starts a local backend on port `7777` by default.
+Download [NodeTool 0.7.0-rc.36 or newer](https://nodetool.ai/studio) and launch it. The app starts a local backend on port `7777` by default.
 
 When you close the window, choose **Keep Running in Background** if you want vvvv to keep using the backend without the UI open. The system tray icon confirms the server is still running.
 
@@ -41,7 +41,7 @@ Add a **Nodetool → Connect** node to your patch.
 | Setting | Default | Notes |
 |---------|---------|-------|
 | BaseUrl | `ws://127.0.0.1:7777` | WebSocket worker endpoint |
-| ApiKey | `local` | Default token for local desktop use |
+| ApiKey | empty | Optional token for authenticated deployments |
 | LoadWorkflows | enabled | Populates **Nodetool Workflows** in the node menu |
 | LoadNodes | enabled | Populates **Nodetool Nodes** in the node menu |
 
@@ -90,7 +90,7 @@ Local desktop defaults:
 - WebSocket worker: `ws://127.0.0.1:7777`
 - HTTP API: `http://127.0.0.1:7777` (used for catalog bootstrap and asset operations)
 
-The package targets .NET 8. Pair **`VL.Nodetool` 0.1.6** with **NodeTool 0.7.0-rc.32** or newer.
+The package targets .NET 8. Pair **`VL.Nodetool` 0.1.6** with **NodeTool 0.7.0-rc.36** or newer.
 
 Useful Connect-node options:
 
@@ -149,8 +149,7 @@ cd vvvv\deployment
 ## Current limitations
 
 - Tested with **vvvv gamma 7.1** / `VL.Core` **2025.7.1** and **`VL.Nodetool` 0.1.6**. Other vvvv versions are not supported yet.
-- Requires **NodeTool 0.7.0-rc.32** or newer ([download](https://nodetool.ai/studio)). Older desktop builds do not expose the SDK workflow API this package uses.
-- NodeTool version 0.7.1 or later
+- Requires **NodeTool 0.7.0-rc.36** or newer ([download](https://nodetool.ai/studio)). Older desktop builds do not expose the complete SDK contract this package uses.
 - Some scenarios are still being tested in depth: interactive media workflows, reconnecting after NodeTool restarts, and patches left running for many hours. Please report anything that misbehaves.
 
 ## Links

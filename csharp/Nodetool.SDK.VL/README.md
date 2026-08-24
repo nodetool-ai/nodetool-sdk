@@ -111,10 +111,12 @@ Connection recovery:
 Workflow discovery transport:
 
 - HTTP remains the default bootstrap transport, so loading the package does not require an open execution socket.
-- Node and workflow factories publish their loading/status entries immediately;
-  discovery completes in the background and invalidates the node browser when
-  the new snapshot is ready. A slow or unavailable server therefore does not
-  block the vvvv compiler thread.
+- On first use, node and workflow factories wait for one bounded HTTP discovery
+  attempt so existing generated nodes are available during vvvv's initial
+  compilation. Each catalog has a 30-second request timeout, so both can
+  contribute to startup delay when the server is unavailable. Later refreshes
+  run in the background and invalidate the node browser when a new snapshot is
+  ready.
 - `LoadNodes` and `LoadWorkflows` default to enabled. Disable either catalog to
   keep its generated entries out of the vvvv node browser; the Connect and
   diagnostic nodes remain available.
