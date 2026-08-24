@@ -46,6 +46,7 @@ public interface INodeToolExecutionClient :
     /// </summary>
     /// <param name="workflowId">Workflow identifier.</param>
     /// <param name="inputs">Input parameters keyed by input name.</param>
+    /// <param name="executionOptions">Run persistence and event preferences.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Execution session for tracking progress and results.</returns>
     Task<IExecutionSession> ExecuteWorkflowAsync(
@@ -59,11 +60,13 @@ public interface INodeToolExecutionClient :
     /// </summary>
     /// <param name="graph">Graph definition containing nodes and edges.</param>
     /// <param name="inputs">Input parameters keyed by input name.</param>
+    /// <param name="executionOptions">Run persistence and event preferences.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Execution session for tracking progress and results.</returns>
     Task<IExecutionSession> ExecuteGraphAsync(
         Types.Graph graph,
         Dictionary<string, object>? inputs = null,
+        WorkflowExecutionOptions? executionOptions = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -71,6 +74,7 @@ public interface INodeToolExecutionClient :
     /// </summary>
     /// <param name="nodeType">Node type identifier (e.g., "nodetool.image.transform.Resize").</param>
     /// <param name="inputs">Input parameters keyed by input name.</param>
+    /// <param name="executionOptions">Run persistence and event preferences.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Execution session for tracking progress and results.</returns>
     Task<IExecutionSession> ExecuteNodeAsync(

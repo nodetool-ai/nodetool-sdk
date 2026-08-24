@@ -88,11 +88,14 @@ Connection recovery:
   retry policy, and disposal with execution; factories do not dispose the
   borrowed client.
 - The Connect node exposes hidden advanced defaults for execution persistence
-  (`Job`/`Session`), event detail (`Full`/`Outputs`/`Terminal`), and output
-  asset persistence (`Auto`/`Temporary`). `Temporary` is the SDK default:
-  generated assets are not autosaved. Select `Auto` explicitly when outputs
-  should enter the normal persistent asset library. This does not change the
-  NodeTool web or Electron defaults. Values are submitted only after the
+  (`None`/`Job`), event detail (`Full`/`Outputs`/`Terminal`), and output
+  asset persistence (`Auto`/`Temporary`). `None` is the SDK default: runs stay
+  reconnectable in memory while active but do not write job rows or graphs to
+  SQLite. Select `Job` when runs should appear in NodeTool's job history.
+  `Temporary` is also the SDK default: generated assets are not autosaved.
+  Select `Auto` explicitly when outputs should enter the normal persistent
+  asset library. This does not change the NodeTool web or Electron defaults.
+  Values are submitted only after the
   server's capabilities advertise support, and apply to workflow and
   individual-node runs in that AppHost.
 - For interactive low-overhead use, prefer `EventDetail = Outputs`. It

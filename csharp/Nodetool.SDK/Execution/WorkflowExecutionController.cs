@@ -249,8 +249,8 @@ public sealed class WorkflowExecutionController : IDisposable, IAsyncDisposable
         WorkflowExecutionOptions? options,
         CancellationToken cancellationToken)
     {
-        if (options is null ||
-            WorkflowExecutionOptionNegotiator.IsDefault(options))
+        options ??= new WorkflowExecutionOptions();
+        if (WorkflowExecutionOptionNegotiator.IsServerDefault(options))
         {
             return null;
         }

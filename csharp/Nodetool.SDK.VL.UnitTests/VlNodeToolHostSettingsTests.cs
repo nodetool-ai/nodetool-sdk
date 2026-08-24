@@ -22,7 +22,7 @@ public sealed class VlNodeToolHostSettingsTests
         first.SetLoadNodes(false);
         first.SetShowAllNodes(true);
         first.SetLoadWorkflows(false);
-        first.SetWorkflowPersistence(WorkflowPersistence.Session);
+        first.SetWorkflowPersistence(WorkflowPersistence.None);
         first.SetWorkflowEventDetail(WorkflowEventDetail.Outputs);
         first.SetWorkflowAssetPersistence(
             WorkflowAssetPersistence.Temporary);
@@ -41,7 +41,7 @@ public sealed class VlNodeToolHostSettingsTests
         Assert.False(first.LoadWorkflows);
         Assert.Equal(
             new WorkflowExecutionOptions(
-                WorkflowPersistence.Session,
+                WorkflowPersistence.None,
                 WorkflowEventDetail.Outputs,
                 WorkflowAssetPersistence.Temporary),
             first.ExecutionOptions);

@@ -238,20 +238,18 @@ public sealed class NodeToolConnectionSession :
         WorkflowExecutionOptions? executionOptions = null,
         CancellationToken cancellationToken = default)
     {
-        if (executionOptions is not null)
+        executionOptions ??= new WorkflowExecutionOptions();
+        if (WorkflowExecutionOptionNegotiator.IsServerDefault(executionOptions))
         {
-            if (WorkflowExecutionOptionNegotiator.IsDefault(executionOptions))
-            {
-                executionOptions = null;
-            }
-            else
-            {
-                var capabilities = await GetSdkCapabilitiesAsync(
-                    cancellationToken).ConfigureAwait(false);
-                WorkflowExecutionOptionNegotiator.EnsureSupported(
-                    capabilities,
-                    executionOptions);
-            }
+            executionOptions = null;
+        }
+        else
+        {
+            var capabilities = await GetSdkCapabilitiesAsync(
+                cancellationToken).ConfigureAwait(false);
+            WorkflowExecutionOptionNegotiator.EnsureSupported(
+                capabilities,
+                executionOptions);
         }
         var client = await GetConnectedClientAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -265,14 +263,20 @@ public sealed class NodeToolConnectionSession :
     public async Task<IExecutionSession> ExecuteGraphAsync(
         Types.Graph graph,
         Dictionary<string, object>? inputs = null,
+        WorkflowExecutionOptions? executionOptions = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(graph);
+        executionOptions ??= new WorkflowExecutionOptions();
+        await EnsureExecutionOptionsSupportedAsync(
+            executionOptions,
+            cancellationToken).ConfigureAwait(false);
         var client = await GetConnectedClientAsync(cancellationToken)
             .ConfigureAwait(false);
         return await client.ExecuteGraphAsync(
             graph,
             inputs,
+            executionOptions,
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -283,6 +287,7 @@ public sealed class NodeToolConnectionSession :
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(nodeType);
+        executionOptions ??= new WorkflowExecutionOptions();
         await EnsureExecutionOptionsSupportedAsync(
             executionOptions,
             cancellationToken).ConfigureAwait(false);
@@ -316,7 +321,7 @@ public sealed class NodeToolConnectionSession :
         CancellationToken cancellationToken)
     {
         if (executionOptions is null ||
-            WorkflowExecutionOptionNegotiator.IsDefault(executionOptions))
+            WorkflowExecutionOptionNegotiator.IsServerDefault(executionOptions))
             return;
         var capabilities = await GetSdkCapabilitiesAsync(cancellationToken)
             .ConfigureAwait(false);

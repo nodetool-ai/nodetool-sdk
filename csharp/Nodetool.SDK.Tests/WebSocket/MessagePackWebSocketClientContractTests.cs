@@ -45,7 +45,7 @@ public class MessagePackWebSocketClientContractTests
                 StandardResolver.Instance));
         var wireOptions = NodeToolExecutionClient.CreateRunJobExecutionOptions(
             new WorkflowExecutionOptions(
-                WorkflowPersistence.Session,
+                WorkflowPersistence.None,
                 WorkflowEventDetail.Outputs,
                 WorkflowAssetPersistence.Temporary));
         var payload = MessagePackSerializer.Serialize(

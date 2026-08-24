@@ -24,19 +24,28 @@ public sealed record WorkflowInvocation(
 }
 
 /// <summary>
-/// Additive server execution preferences. SDK runs default to temporary asset
-/// handling so generated outputs and large execution inputs are not autosaved.
+/// Additive server execution preferences. SDK runs default to no durable job
+/// history and temporary asset handling. Select <see cref="WorkflowPersistence.Job"/>
+/// when a run should appear in NodeTool's job history.
 /// </summary>
 public sealed record WorkflowExecutionOptions(
-    WorkflowPersistence Persistence = WorkflowPersistence.Job,
+    WorkflowPersistence Persistence = WorkflowPersistence.None,
     WorkflowEventDetail EventDetail = WorkflowEventDetail.Full,
     WorkflowAssetPersistence AssetPersistence =
         WorkflowAssetPersistence.Temporary);
 
 public enum WorkflowPersistence
 {
-    Job,
-    Session
+    /// <summary>
+    /// Keep only the live, reconnectable in-memory execution session. No job
+    /// row or graph is written to NodeTool's database.
+    /// </summary>
+    None,
+
+    /// <summary>
+    /// Persist the run and its graph in NodeTool's job history.
+    /// </summary>
+    Job
 }
 
 public enum WorkflowEventDetail
@@ -54,10 +63,18 @@ public enum WorkflowAssetPersistence
 
 public static class WorkflowExecutionOptionNegotiator
 {
-    public static bool IsDefault(WorkflowExecutionOptions options)
+    /// <summary>
+    /// Whether omitting execution_options produces the requested behavior on
+    /// the server. NodeTool's wire default remains durable job persistence so
+    /// the main application keeps its existing behavior.
+    /// </summary>
+    public static bool IsServerDefault(WorkflowExecutionOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return options == new WorkflowExecutionOptions();
+        return options == new WorkflowExecutionOptions(
+            WorkflowPersistence.Job,
+            WorkflowEventDetail.Full,
+            WorkflowAssetPersistence.Temporary);
     }
 
     public static void EnsureSupported(
@@ -71,7 +88,7 @@ public static class WorkflowExecutionOptionNegotiator
                 "The server does not advertise SDK execution options.");
         EnsureValue(
             support.Persistence,
-            options.Persistence == WorkflowPersistence.Session
+            options.Persistence == WorkflowPersistence.None
                 ? "session"
                 : "job",
             "persistence");

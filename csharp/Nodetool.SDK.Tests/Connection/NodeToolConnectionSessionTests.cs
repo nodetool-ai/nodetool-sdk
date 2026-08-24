@@ -176,7 +176,7 @@ public sealed class NodeToolConnectionSessionTests
             session.ExecuteWorkflowAsync(
                 "workflow-1",
                 executionOptions: new WorkflowExecutionOptions(
-                    WorkflowPersistence.Session,
+                    WorkflowPersistence.None,
                     WorkflowEventDetail.Outputs,
                     WorkflowAssetPersistence.Temporary)));
 

@@ -217,6 +217,7 @@ internal sealed class NodeToolExecutionClient : INodeToolExecutionClient
     public async Task<IExecutionSession> ExecuteGraphAsync(
         Graph graph,
         Dictionary<string, object>? inputs = null,
+        WorkflowExecutionOptions? executionOptions = null,
         CancellationToken cancellationToken = default)
     {
         var jobId = Guid.NewGuid().ToString();
@@ -238,6 +239,8 @@ internal sealed class NodeToolExecutionClient : INodeToolExecutionClient
                 UserId = _options.UserId ?? "",
                 AuthToken = _resolvedAuthToken ?? "",
                 ExplicitTypes = _options.ExplicitTypes,
+                ExecutionOptions =
+                    CreateRunJobExecutionOptions(executionOptions),
             }
         };
 
@@ -428,7 +431,10 @@ internal sealed class NodeToolExecutionClient : INodeToolExecutionClient
         {
             Persistence = options.Persistence switch
             {
-                WorkflowPersistence.Session => "session",
+                // The NodeTool protocol calls its reconnectable, non-durable
+                // mode "session". The SDK names it None to make the absence of
+                // database persistence clear to callers.
+                WorkflowPersistence.None => "session",
                 _ => "job"
             },
             EventDetail = options.EventDetail switch

@@ -230,7 +230,7 @@ public static class NodeToolClientProvider
             CancellationToken cancellationToken = default)
     {
         var options = Settings.ExecutionOptions;
-        if (WorkflowExecutionOptionNegotiator.IsDefault(options))
+        if (WorkflowExecutionOptionNegotiator.IsServerDefault(options))
             return null;
 
         var capabilities = await Session
@@ -516,6 +516,7 @@ public static class NodeToolClientProvider
         public Task<IExecutionSession> ExecuteGraphAsync(
             Nodetool.SDK.Types.Graph graph,
             Dictionary<string, object>? inputs = null,
+            WorkflowExecutionOptions? executionOptions = null,
             CancellationToken cancellationToken = default)
             => Task.FromException<IExecutionSession>(
                 new InvalidOperationException("Not connected."));

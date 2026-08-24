@@ -17,7 +17,7 @@ public class WorkflowExecutionControllerTests
             _ => Task.FromResult(SupportedCapabilities()));
 
         var executionOptions = new WorkflowExecutionOptions(
-            WorkflowPersistence.Session,
+            WorkflowPersistence.None,
             WorkflowEventDetail.Outputs,
             WorkflowAssetPersistence.Temporary);
         await controller.StartAsync(new WorkflowInvocation(
@@ -35,13 +35,15 @@ public class WorkflowExecutionControllerTests
     {
         using var session = new ExecutionSession("job-options", "workflow-options");
         using var client = new FakeExecutionClient(session);
-        await using var controller = CreateController(client);
+        await using var controller = CreateController(
+            client,
+            capabilityNegotiation: false);
 
         var snapshot = await controller.StartAsync(new WorkflowInvocation(
             "workflow-options",
             new Dictionary<string, object?>(),
             ExecutionOptions: new WorkflowExecutionOptions(
-                WorkflowPersistence.Session)));
+                WorkflowPersistence.None)));
 
         Assert.Equal(WorkflowExecutionState.Failed, snapshot.State);
         Assert.Contains("capability", snapshot.Error, StringComparison.OrdinalIgnoreCase);
@@ -580,7 +582,8 @@ public class WorkflowExecutionControllerTests
     private static WorkflowExecutionController CreateController(
         INodeToolExecutionClient client,
         Func<CancellationToken, Task<SdkCapabilitiesResponse>>?
-            getCapabilities = null)
+            getCapabilities = null,
+        bool capabilityNegotiation = true)
         => new(
             client,
             [
@@ -596,7 +599,9 @@ public class WorkflowExecutionControllerTests
                         TypeArguments: []),
                     Stream: true)
             ],
-            getCapabilities);
+            capabilityNegotiation
+                ? getCapabilities ?? (_ => Task.FromResult(SupportedCapabilities()))
+                : null);
 
     private static WorkflowDescriptor CreateDescriptor()
         => new(
@@ -778,6 +783,7 @@ public class WorkflowExecutionControllerTests
         public Task<IExecutionSession> ExecuteGraphAsync(
             Graph graph,
             Dictionary<string, object>? inputs = null,
+            WorkflowExecutionOptions? executionOptions = null,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 

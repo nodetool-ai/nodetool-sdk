@@ -138,7 +138,7 @@ history, ordinary node/edge events, or generated-asset autosave:
 
 ```csharp
 var executionOptions = new WorkflowExecutionOptions(
-    WorkflowPersistence.Session,
+    WorkflowPersistence.None,
     WorkflowEventDetail.Outputs,
     WorkflowAssetPersistence.Temporary);
 
@@ -148,7 +148,13 @@ var execution = await connection.ExecuteWorkflowAsync(
     executionOptions);
 ```
 
-SDK runs default to `WorkflowAssetPersistence.Temporary`: generated outputs
+SDK runs default to `WorkflowPersistence.None`: executions stay in the live,
+reconnectable server session but do not write a job row or graph to SQLite.
+Select `WorkflowPersistence.Job` explicitly when a run should appear in
+NodeTool's completed-job history. NodeTool's web and Electron clients keep
+their existing durable job default.
+
+SDK runs also default to `WorkflowAssetPersistence.Temporary`: generated outputs
 are not autosaved into the asset library. Set
 `WorkflowAssetPersistence.Auto` explicitly when generated outputs must be
 persisted with normal asset metadata and thumbnails. This SDK default does not
@@ -161,7 +167,7 @@ row, thumbnail generation, and asset-list entry. The workflow receives a
 storage URI rather than an `asset_id`. If the profile is unavailable, input
 upload safely uses the persistent asset route.
 
-Session persistence does not provide completed-job history or reconnect after
+`WorkflowPersistence.None` does not provide completed-job history or reconnect after
 the server loses the in-memory run. Temporary input and output references are
 suitable only for the configured temporary-storage retention period; use
 automatic asset persistence when outputs must be durable.

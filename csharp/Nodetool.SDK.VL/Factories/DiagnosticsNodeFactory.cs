@@ -84,9 +84,9 @@ internal static class DiagnosticsNodeFactory
                 var persistencePin = new VlPinDescription(
                     "Persistence",
                     typeof(WorkflowPersistence),
-                    WorkflowPersistence.Job,
+                    WorkflowPersistence.None,
                     "Execution persistence",
-                    "Job preserves normal history and reconnect behavior; Session requests lower-overhead session-only execution when advertised by the server.",
+                    "None keeps only the live in-memory session and writes no job history; Job persists the run and graph in NodeTool.",
                     isVisible: false);
                 var eventDetailPin = new VlPinDescription(
                     "EventDetail",
@@ -201,7 +201,7 @@ internal static class DiagnosticsNodeFactory
                                     false),
                                 ibc.Input<WorkflowPersistence>(
                                     NodeToolClientProvider.SetWorkflowPersistence,
-                                    WorkflowPersistence.Job),
+                                    WorkflowPersistence.None),
                                 ibc.Input<WorkflowEventDetail>(
                                     NodeToolClientProvider.SetWorkflowEventDetail,
                                     WorkflowEventDetail.Full),

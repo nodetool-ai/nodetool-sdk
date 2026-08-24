@@ -173,7 +173,40 @@ public sealed class NodeToolExecutionClientTransportTests
             "nodetool.constant.String",
             new Dictionary<string, object> { ["value"] = "hello" },
             new WorkflowExecutionOptions(
-                WorkflowPersistence.Session,
+                WorkflowPersistence.None,
+                WorkflowEventDetail.Outputs,
+                WorkflowAssetPersistence.Temporary));
+
+        var command = Assert.Single(
+            transport.SentMessages.OfType<WebSocketCommand>(),
+            value => value.command == "run_job");
+        var request = Assert.IsType<RunJobRequest>(command.data);
+        Assert.NotNull(request.ExecutionOptions);
+        Assert.Equal("session", request.ExecutionOptions.Persistence);
+        Assert.Equal("outputs", request.ExecutionOptions.EventDetail);
+        Assert.Equal(
+            "temporary",
+            request.ExecutionOptions.AssetPersistence);
+    }
+
+    [Fact]
+    public async Task GraphRun_ProjectsNegotiatedExecutionOptions()
+    {
+        var transport = new FakeTransport();
+        await using var client = new NodeToolExecutionClient(
+            new NodeToolClientOptions
+            {
+                WorkerWebSocketUrl =
+                    new Uri("ws://localhost:7777/ws"),
+                AutoReconnect = false
+            },
+            webSocketTransport: transport);
+        await client.ConnectAsync();
+
+        await client.ExecuteGraphAsync(
+            new Graph(),
+            executionOptions: new WorkflowExecutionOptions(
+                WorkflowPersistence.None,
                 WorkflowEventDetail.Outputs,
                 WorkflowAssetPersistence.Temporary));
 
