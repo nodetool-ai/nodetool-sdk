@@ -44,6 +44,11 @@ namespace Nodetool.SDK.VL.Factories
         private static IVLNodeDescriptionFactory? _factoryOwner;
         private static readonly object _lock = new object();
         private static readonly TimeSpan DiscoveryTimeout = TimeSpan.FromSeconds(30);
+        // Existing workflow nodes must be present for the document's first
+        // compilation. Dynamic invalidation remains responsible for later
+        // rediscovery and interface revisions.
+        private static readonly TimeSpan InitialSnapshotGrace =
+            DiscoveryTimeout + TimeSpan.FromSeconds(1);
         private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan RefreshDebounce = TimeSpan.FromMilliseconds(250);
         private static readonly ISubject<object> FactoryInvalidated =
@@ -161,6 +166,7 @@ namespace Nodetool.SDK.VL.Factories
                     FactoryInvalidated);
             }
 
+            Task? initialRefreshTask = null;
             lock (_lock)
             {
                 _factoryWasRequested = true;
@@ -178,8 +184,12 @@ namespace Nodetool.SDK.VL.Factories
                 if (!_hasSuccessfulSnapshot)
                 {
                     QueueRefreshLocked();
+                    if (_fetchedWorkflows.Count == 0)
+                        initialRefreshTask = _refreshTask;
                 }
             }
+
+            WaitForInitialSnapshot(initialRefreshTask);
 
             lock (_lock)
             {
@@ -188,6 +198,23 @@ namespace Nodetool.SDK.VL.Factories
                     return _factoryImpl;
                 _factoryImpl = BuildFactoryLocked(vlSelfFactory);
                 return _factoryImpl;
+            }
+        }
+
+        private static void WaitForInitialSnapshot(Task? refreshTask)
+        {
+            if (refreshTask is null)
+                return;
+
+            try
+            {
+                refreshTask.Wait(InitialSnapshotGrace);
+            }
+            catch (AggregateException ex)
+            {
+                VlLog.Error(
+                    $"WorkflowNodeFactory: initial refresh failed: " +
+                    VlLog.SafeError(ex.GetBaseException()));
             }
         }
 

@@ -26,6 +26,12 @@ namespace Nodetool.SDK.VL.Factories
         private static IVLNodeDescriptionFactory? _factoryOwner;
         private static readonly object _lock = new object();
         private static readonly TimeSpan DiscoveryTimeout = TimeSpan.FromSeconds(30);
+        // VL resolves existing factory nodes during the document's first
+        // compilation. Gamma 7 and 8 do not reliably retry missing nodes when
+        // the first snapshot was empty, so give initial discovery the same
+        // bounded window as its HTTP request. Later refreshes stay asynchronous.
+        private static readonly TimeSpan InitialSnapshotGrace =
+            DiscoveryTimeout + TimeSpan.FromSeconds(1);
         private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan RefreshDebounce = TimeSpan.FromMilliseconds(250);
         private static readonly ISubject<object> FactoryInvalidated =
@@ -147,6 +153,7 @@ namespace Nodetool.SDK.VL.Factories
                     FactoryInvalidated);
             }
 
+            Task? initialRefreshTask = null;
             lock (_lock)
             {
                 _factoryWasRequested = true;
@@ -162,8 +169,14 @@ namespace Nodetool.SDK.VL.Factories
                 }
 
                 if (!_hasSuccessfulSnapshot)
+                {
                     QueueRefreshLocked();
+                    if (_fetchedNodes.Count == 0)
+                        initialRefreshTask = _refreshTask;
+                }
             }
+
+            WaitForInitialSnapshot(initialRefreshTask);
 
             lock (_lock)
             {
@@ -172,6 +185,23 @@ namespace Nodetool.SDK.VL.Factories
                     return _factoryImpl;
                 _factoryImpl = BuildFactoryLocked(vlSelfFactory);
                 return _factoryImpl;
+            }
+        }
+
+        private static void WaitForInitialSnapshot(Task? refreshTask)
+        {
+            if (refreshTask is null)
+                return;
+
+            try
+            {
+                refreshTask.Wait(InitialSnapshotGrace);
+            }
+            catch (AggregateException ex)
+            {
+                VlLog.Error(
+                    $"NodesFactory: initial refresh failed: " +
+                    VlLog.SafeError(ex.GetBaseException()));
             }
         }
 
