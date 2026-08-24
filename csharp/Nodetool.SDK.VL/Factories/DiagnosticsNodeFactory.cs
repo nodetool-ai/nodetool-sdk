@@ -303,5 +303,11 @@ internal static class DiagnosticsNodeFactory
         {
             nodeDescriptions.Add(saveAssetNode);
         }
+
+        var messageNode = MessageNodeFactory.CreateMessageNode(vlSelfFactory);
+        if (messageNode != null)
+        {
+            nodeDescriptions.Add(messageNode);
+        }
     }
 }

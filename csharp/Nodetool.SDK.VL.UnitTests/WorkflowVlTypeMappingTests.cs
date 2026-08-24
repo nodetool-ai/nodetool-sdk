@@ -139,6 +139,22 @@ public class WorkflowVlTypeMappingTests
                 new TypeMetadata { Type = "bytes" }).Type);
     }
 
+    [Fact]
+    public void WorkflowMessageHistory_UsesSamePortableTypeAsIndividualNodes()
+    {
+        var metadata = new TypeMetadata
+        {
+            Type = "list",
+            TypeArgs = [new TypeMetadata { Type = "message" }]
+        };
+
+        var (type, defaultValue) =
+            WorkflowVlTypeMapping.GetInputTypeAndDefault(metadata);
+
+        Assert.Equal(typeof(Spread<NodeToolMessage>), type);
+        Assert.Empty(Assert.IsType<Spread<NodeToolMessage>>(defaultValue));
+    }
+
     [Theory]
     [InlineData("file")]
     [InlineData("file_path")]

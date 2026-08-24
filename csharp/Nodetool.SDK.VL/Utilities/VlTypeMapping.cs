@@ -73,10 +73,9 @@ internal static class VlTypeMapping
             "list" or "array" or "tuple" => MapCollection(nodeType),
             "dict" or "object" or "json" or "record_type" => (typeof(object), null),
             "file" or "file_path" => (typeof(string), ""),
-            // Preserve an unsupported structured value as an object/JSON value.
-            // Treating it as text makes the pin look more specific than the
-            // server metadata warrants and loses list/map structure.
-            _ => (typeof(object), null)
+            // Resolve generated structured DTOs (and portable SDK contracts
+            // such as message) before using the explicit Object fallback.
+            _ => VlStructuredTypeMapping.Resolve(nodeType.Type, nodeType.TypeName)
         };
     }
 

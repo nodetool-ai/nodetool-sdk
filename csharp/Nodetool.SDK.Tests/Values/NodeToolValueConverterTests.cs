@@ -124,6 +124,25 @@ public class NodeToolValueConverterTests
             Assert.IsType<object?[]>(map["nested"]));
     }
 
+    [Fact]
+    public void NormalizeForTransport_ConvertsTypedMessageToWireMap()
+    {
+        var normalized = Assert.IsType<Dictionary<string, object?>>(
+            NodeToolValueConverter.NormalizeForTransport(
+                new NodeToolMessage
+                {
+                    Role = NodeToolMessageRole.Assistant,
+                    Content = "Hello",
+                    ToolCallId = null,
+                    IsError = null
+                }));
+
+        Assert.Equal("assistant", normalized["role"]);
+        Assert.Equal("Hello", normalized["content"]);
+        Assert.DoesNotContain("tool_call_id", normalized);
+        Assert.DoesNotContain("is_error", normalized);
+    }
+
     private sealed class TestRecord
     {
         public string Name { get; set; } = "";

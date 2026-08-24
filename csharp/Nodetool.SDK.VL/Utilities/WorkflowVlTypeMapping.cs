@@ -1,4 +1,3 @@
-using System.Reflection;
 using Nodetool.SDK.Types;
 using Nodetool.SDK.Types.Assets;
 using SkiaSharp;
@@ -9,8 +8,6 @@ namespace Nodetool.SDK.VL.Utilities;
 
 internal static class WorkflowVlTypeMapping
 {
-    private static readonly Lazy<NodeToolTypeRegistry> TypeRegistry = new(CreateTypeRegistry);
-
     public static (Type Type, object? DefaultValue) GetInputTypeAndDefault(
         TypeMetadata metadata)
     {
@@ -56,7 +53,7 @@ internal static class WorkflowVlTypeMapping
             "model_ref" => (typeof(ModelRef), new ModelRef()),
             "model_3d" => (typeof(Model3DRef), new Model3DRef()),
             "font" => (typeof(FontRef), new FontRef()),
-            _ => GetStructuredTypeAndDefault(metadata)
+            _ => VlStructuredTypeMapping.Resolve(metadata.Type, metadata.TypeName)
         };
     }
 
@@ -106,29 +103,4 @@ internal static class WorkflowVlTypeMapping
         return (spreadType, VlValueConversion.CreateEmptySpread(elementType));
     }
 
-    private static (Type Type, object? DefaultValue) GetStructuredTypeAndDefault(TypeMetadata metadata)
-    {
-        var candidates = new[] { metadata.TypeName, metadata.Type }
-            .Where(candidate => !string.IsNullOrWhiteSpace(candidate))
-            .Select(candidate => candidate!)
-            .Distinct(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var candidate in candidates)
-        {
-            if (TypeRegistry.Value.GetType(candidate) is { } resolvedType)
-                return (resolvedType, null);
-        }
-
-        return (typeof(object), null);
-    }
-
-    private static NodeToolTypeRegistry CreateTypeRegistry()
-    {
-        var registry = new NodeToolTypeRegistry();
-        // The generated catalog belongs to this adapter rather than the portable SDK.
-        // Loading it explicitly also makes discovery deterministic before a generated
-        // DTO has otherwise been touched by the CLR.
-        registry.RegisterAllTypes(Assembly.Load("Nodetool.Types"));
-        return registry;
-    }
 }

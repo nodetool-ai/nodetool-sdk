@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Nodetool.SDK.Types.Assets;
 
 namespace Nodetool.SDK.Values;
@@ -30,7 +31,8 @@ public static class NodeToolValueConverter
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
     public static bool TryConvert(
@@ -112,6 +114,8 @@ public static class NodeToolValueConverter
             null => null,
             byte[] bytes => bytes,
             AssetRef asset => NormalizeForTransport(asset.ToDict()),
+            NodeToolMessage message => JsonToObject(
+                JsonSerializer.SerializeToElement(message, JsonOptions)),
             IDictionary dictionary => NormalizeDictionary(dictionary),
             IEnumerable enumerable and not string => enumerable
                 .Cast<object?>()

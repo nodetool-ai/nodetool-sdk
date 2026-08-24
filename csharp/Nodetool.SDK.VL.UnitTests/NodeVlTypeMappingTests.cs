@@ -1,6 +1,7 @@
 using Nodetool.SDK.Api.Models;
 using Nodetool.SDK.Types.Assets;
 using Nodetool.SDK.Values;
+using Nodetool.SDK.VL.Factories;
 using Nodetool.SDK.VL.Nodes;
 using Nodetool.SDK.VL.Utilities;
 using SkiaSharp;
@@ -153,6 +154,51 @@ public class NodeVlTypeMappingTests
     }
 
     [Fact]
+    public void MessageHistory_UsesPortableTypedSpread()
+    {
+        var metadata = new NodeTypeDefinition
+        {
+            Type = "list",
+            TypeArgs = [new NodeTypeDefinition { Type = "message" }]
+        };
+
+        var (type, defaultValue) = VlTypeMapping.MapNodeInputType(metadata);
+
+        Assert.Equal(typeof(Spread<NodeToolMessage>), type);
+        Assert.Empty(Assert.IsType<Spread<NodeToolMessage>>(defaultValue));
+    }
+
+    [Fact]
+    public async Task MessageHistory_NormalizesToNamedWireMaps()
+    {
+        var metadata = new NodeTypeDefinition
+        {
+            Type = "list",
+            TypeArgs = [new NodeTypeDefinition { Type = "message" }]
+        };
+        var history = new[]
+        {
+            MessageNodeFactory.CreateMessage(
+                NodeToolMessageRole.User,
+                "Earlier question",
+                null,
+                false)
+        };
+
+        var wire = Assert.IsType<object[]>(
+            await NodeBase.ConvertNodeInputValueAsync(
+                "history",
+                metadata,
+                history,
+                useTemporaryAssetUploads: false,
+                CancellationToken.None));
+        var message = Assert.IsType<Dictionary<string, object?>>(Assert.Single(wire));
+
+        Assert.Equal("user", message["role"]);
+        Assert.Equal("Earlier question", message["content"]);
+    }
+
+    [Fact]
     public void BinaryType_RemainsBinary()
     {
         var (type, defaultValue) = VlTypeMapping.MapNodeType(
@@ -163,10 +209,20 @@ public class NodeVlTypeMappingTests
     }
 
     [Fact]
-    public void UnknownStructuredType_UsesObjectFallback()
+    public void GeneratedStructuredType_UsesTypedPin()
     {
         var (type, defaultValue) = VlTypeMapping.MapNodeType(
             new NodeTypeDefinition { Type = "dataframe" });
+
+        Assert.Equal(typeof(Nodetool.Types.Core.DataframeRef), type);
+        Assert.Null(defaultValue);
+    }
+
+    [Fact]
+    public void UnknownStructuredType_UsesObjectFallback()
+    {
+        var (type, defaultValue) = VlTypeMapping.MapNodeType(
+            new NodeTypeDefinition { Type = "not_a_real_structured_type" });
 
         Assert.Equal(typeof(object), type);
         Assert.Null(defaultValue);

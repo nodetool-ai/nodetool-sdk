@@ -59,6 +59,11 @@ var execution = await connection.ExecuteWorkflowAsync(
 
 Full API and usage: [`csharp/Nodetool.SDK/README.md`](csharp/Nodetool.SDK/README.md)
 
+Structured chat and agent inputs use the portable `NodeToolMessage` and
+`NodeToolMessageRole` contracts from `Nodetool.SDK.Values`. Host adapters can
+present their own message-building UI while sharing the same typed transport
+value instead of passing unstructured objects.
+
 ### C# SDK vs. host adapters
 
 Keep reusable behavior in the base `Nodetool.SDK` project. Transport and
