@@ -40,7 +40,7 @@ Add a **Nodetool → Connect** node to your patch.
 
 | Setting | Default | Notes |
 |---------|---------|-------|
-| BaseUrl | `ws://localhost:7777` | WebSocket worker endpoint |
+| BaseUrl | `ws://127.0.0.1:7777` | WebSocket worker endpoint |
 | ApiKey | `local` | Default token for local desktop use |
 | LoadWorkflows | enabled | Populates **Nodetool Workflows** in the node menu |
 | LoadNodes | enabled | Populates **Nodetool Nodes** in the node menu |
@@ -87,8 +87,8 @@ Media inputs accept vvvv `Path` pins for file-backed assets. Image pins use `SKI
 
 Local desktop defaults:
 
-- WebSocket worker: `ws://localhost:7777`
-- HTTP API: `http://localhost:7777` (used for catalog bootstrap and asset operations)
+- WebSocket worker: `ws://127.0.0.1:7777`
+- HTTP API: `http://127.0.0.1:7777` (used for catalog bootstrap and asset operations)
 
 The package targets .NET 8. Pair **`VL.Nodetool` 0.1.6** with **NodeTool 0.7.0-rc.32** or newer.
 

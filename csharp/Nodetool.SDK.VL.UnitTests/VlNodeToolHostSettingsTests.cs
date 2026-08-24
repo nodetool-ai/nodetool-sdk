@@ -1,4 +1,5 @@
 using Nodetool.SDK.VL.Services;
+using Nodetool.SDK.Configuration;
 using Nodetool.SDK.Execution;
 using Xunit;
 
@@ -46,8 +47,11 @@ public sealed class VlNodeToolHostSettingsTests
             first.ExecutionOptions);
 
         Assert.Equal(
-            "ws://localhost:7777",
+            NodetoolConstants.Defaults.WorkerUrl,
             second.WorkerUrl);
+        Assert.Equal(
+            new Uri(NodetoolConstants.Defaults.BaseUrl),
+            second.ApiBaseUrl);
         Assert.Equal(
             NodeToolClientProvider.DefaultExecutionTimeoutSeconds,
             second.ExecutionTimeoutSeconds);

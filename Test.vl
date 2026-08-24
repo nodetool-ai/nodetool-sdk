@@ -39,7 +39,7 @@
             <Pin Id="TFGmu7T394zOPXiHlXtK0x" Name="AssetPersistence" Kind="InputPin" DefaultValue="Temporary" />
           </Node>
           <Pad Id="Fnw06M2ZWN3Ln3cZr2XFYk" Comment="IsConnected" Bounds="71,351,35,35" ShowValueBox="true" isIOBox="true" />
-          <Pad Id="BaJrqRWTlhGNKancyEtnu4" Comment="BaseUrl" Bounds="71,160,113,15" ShowValueBox="true" isIOBox="true" Value="ws://localhost:7777">
+          <Pad Id="BaJrqRWTlhGNKancyEtnu4" Comment="BaseUrl" Bounds="71,160,113,15" ShowValueBox="true" isIOBox="true" Value="ws://127.0.0.1:7777">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>

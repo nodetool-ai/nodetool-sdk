@@ -12,7 +12,7 @@ namespace Nodetool.SDK.VL.Services;
 internal sealed class VlNodeToolHostSettings
 {
     private readonly object _gate = new();
-    private string _workerUrl = "ws://localhost:7777";
+    private string _workerUrl = NodetoolConstants.Defaults.WorkerUrl;
     private string? _apiKey;
     private Uri _apiBaseUrl =
         new(NodetoolConstants.Defaults.BaseUrl);

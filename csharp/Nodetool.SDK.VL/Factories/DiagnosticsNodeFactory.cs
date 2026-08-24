@@ -4,6 +4,7 @@ using VL.Core.CompilerServices;
 using Nodetool.SDK.VL.Services;
 using Nodetool.SDK.VL.Utilities;
 using Nodetool.SDK.VL.Factories;
+using Nodetool.SDK.Configuration;
 using Nodetool.SDK.Execution;
 
 namespace Nodetool.SDK.VL.Factories;
@@ -46,8 +47,12 @@ internal static class DiagnosticsNodeFactory
             bc =>
             {
                 // Input pins
-                var baseUrlPin = bc.Pin("BaseUrl", typeof(string), "ws://localhost:7777",
-                    "🌐 Server URL", "WebSocket URL of the NodeTool server (e.g., ws://localhost:7777)");
+                var baseUrlPin = bc.Pin(
+                    "BaseUrl",
+                    typeof(string),
+                    NodetoolConstants.Defaults.WorkerUrl,
+                    "🌐 Server URL",
+                    $"WebSocket URL of the NodeTool server (e.g., {NodetoolConstants.Defaults.WorkerUrl})");
                 var apiKeyPin = bc.Pin("ApiKey", typeof(string), "",
                     "🔑 API Key", "Optional API key for authentication");
                 var autoReconnectPin = bc.Pin("AutoReconnect", typeof(bool), true,
@@ -138,7 +143,7 @@ internal static class DiagnosticsNodeFactory
                                             NodeToolClientProvider.Configure(lastUrl, lastApiKey, disposeExistingClient: true);
                                         }
                                     },
-                                    "ws://localhost:7777"),
+                                    NodetoolConstants.Defaults.WorkerUrl),
                                 ibc.Input<string>(
                                     val =>
                                     {

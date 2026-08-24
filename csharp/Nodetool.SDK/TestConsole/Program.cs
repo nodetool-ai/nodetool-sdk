@@ -124,7 +124,7 @@ class Program
         if (string.IsNullOrWhiteSpace(ws))
         {
             logger.LogError("Missing --ws. Provide --ws <url> or set NODETOOL_WORKER_WS.");
-            logger.LogInformation("Example: dotnet run -c Release -- fetch --ws ws://localhost:7777/ws");
+            logger.LogInformation("Example: dotnet run -c Release -- fetch --ws ws://127.0.0.1:7777/ws");
             return;
         }
 
@@ -187,7 +187,7 @@ class Program
         {
             logger.LogError("Missing required URL. Provide --ws (or env var NODETOOL_WORKER_WS).");
             logger.LogInformation("Example:");
-            logger.LogInformation("  dotnet run -c Release -- run-workflow --ws ws://localhost:7777/ws --workflow TEST_SDK_01");
+            logger.LogInformation("  dotnet run -c Release -- run-workflow --ws ws://127.0.0.1:7777/ws --workflow TEST_SDK_01");
             return;
         }
 

@@ -1,11 +1,32 @@
 using System.Net;
 using System.Text;
 using Nodetool.SDK.Connection;
+using Nodetool.SDK.Configuration;
 
 namespace Nodetool.SDK.Tests.Connection;
 
 public sealed class NodeToolConnectionTests
 {
+    [Fact]
+    public void LocalDefaults_UseExplicitIpv4Loopback()
+    {
+        Assert.Equal(
+            "http://127.0.0.1:7777",
+            NodetoolConstants.Defaults.BaseUrl);
+        Assert.Equal(
+            "ws://127.0.0.1:7777",
+            NodetoolConstants.Defaults.WorkerUrl);
+
+        Assert.Equal(
+            new Uri("http://127.0.0.1:7777/"),
+            NodeToolEndpointResolver.DeriveApiBaseUrl(
+                new Uri(NodetoolConstants.Defaults.WorkerUrl)));
+        Assert.Equal(
+            new Uri("ws://127.0.0.1:7777/ws"),
+            NodeToolEndpointResolver.DeriveWebSocketUrl(
+                new Uri(NodetoolConstants.Defaults.BaseUrl)));
+    }
+
     [Theory]
     [InlineData(
         "ws://localhost:7777/ws?ignored=1",

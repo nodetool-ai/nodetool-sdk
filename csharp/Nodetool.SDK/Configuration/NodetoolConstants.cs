@@ -56,7 +56,10 @@ public static class NodetoolConstants
     /// </summary>
     public static class Defaults
     {
-        public const string BaseUrl = "http://localhost:7777";
+        // NodeTool binds its local server to IPv4. Using "localhost" is not
+        // equivalent on Windows because it can resolve to ::1 first.
+        public const string BaseUrl = "http://127.0.0.1:7777";
+        public const string WorkerUrl = "ws://127.0.0.1:7777";
         public const int TimeoutSeconds = 30;
         public const string UserAgent = "Nodetool.SDK/1.0";
         public const int CacheValidTimeMinutes = 5;

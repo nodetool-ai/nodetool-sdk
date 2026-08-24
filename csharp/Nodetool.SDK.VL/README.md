@@ -62,7 +62,7 @@ In the node browser:
 
 Local default endpoint:
 
-- BaseUrl (worker WS): `ws://localhost:7777`
+- BaseUrl (worker WS): `ws://127.0.0.1:7777`
 
 Execution timeout:
 
