@@ -8,8 +8,6 @@ namespace Nodetool.SDK.VL.Services;
 
 internal static class VlModelCatalogService
 {
-    private static readonly TimeSpan BackgroundRefreshTimeout =
-        TimeSpan.FromSeconds(5);
     private static readonly SemaphoreSlim RefreshLock = new(1, 1);
     private static ModelCatalog? _catalog;
     private static string? _cacheScope;
@@ -87,16 +85,17 @@ internal static class VlModelCatalogService
     {
         try
         {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken);
-            timeout.CancelAfter(BackgroundRefreshTimeout);
-            await RefreshAsync(force, timeout.Token).ConfigureAwait(false);
+            // This is deliberately asynchronous relative to discovery. Large
+            // installations can require many catalog pages, so an arbitrary
+            // whole-refresh deadline would repeatedly discard valid progress.
+            // Per-request HTTP timeouts and the AppHost cancellation token still
+            // bound stalled or obsolete work.
+            await RefreshAsync(force, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
             if (!cancellationToken.IsCancellationRequested)
-                VlLog.Debug(
-                    "model catalog refresh timed out; retaining current pin mapping");
+                VlLog.Debug("model catalog request timed out; retaining current pin mapping");
         }
         catch (Exception ex)
         {

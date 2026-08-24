@@ -133,11 +133,12 @@ Model pins:
   `llama_model`, `hf.*`, and `tjs.*` use live dynamic enums when the connected
   server advertises the `model_catalog` capability.
 - Entries show compatible ready local and configured remote models and retain
-  the exact structured NodeTool wire value behind their readable label.
+  the exact structured NodeTool wire value behind a readable `name — provider`
+  label. Recommended models appear first, followed by ready local models.
 - Catalog entry changes update enum definitions without changing their CLR pin
-  type or requiring a vvvv restart. Unknown compatibility or an unavailable
-  catalog retains the explicit `Object` fallback, identified in the pin
-  remarks as `VL fallback: Object`.
+  type or requiring a vvvv restart. Known model compatibility types remain
+  typed while the catalog loads; only unknown types use the explicit `Object`
+  fallback identified in the pin remarks as `VL fallback: Object`.
 - If a selected model disappears from the catalog, its label and structured
   wire value remain intact as an invalid dynamic-enum value. vvvv therefore
   reports the missing selection instead of silently choosing another model.
@@ -146,6 +147,16 @@ Model pins:
   HDE provides editor UI over that service; it does not own model storage or a
   separate downloader. Open it from the editor command registered by
   `VL.Nodetool.HDE.vl` (default shortcut: `Alt+M`).
+
+Message and history pins:
+
+- NodeTool `message` metadata maps to the portable C# SDK
+  `NodeToolMessage` type. A history input therefore appears as
+  `Spread<NodeToolMessage>`, not `Spread<Object>`.
+- Use `Nodetool.Agents -> Message` to create System, User, Assistant, or Tool
+  messages, then use ordinary vvvv spread nodes to build chronological history.
+  The SDK converts these values to NodeTool's named wire fields at execution
+  time.
 
 Media transport:
 

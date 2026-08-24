@@ -5,6 +5,7 @@ using System.Text;
 using VL.Core;
 using VL.Lib.Collections;
 using Nodetool.SDK.Models;
+using Nodetool.SDK.Values;
 
 namespace Nodetool.SDK.VL.Utilities;
 
@@ -29,8 +30,6 @@ internal static class DynamicModelEnumFactory
             nameof(ConfigureSlot),
             BindingFlags.NonPublic | BindingFlags.Static)!;
     private static SynchronizationContext? _synchronizationContext;
-    private static volatile bool _hasCatalog;
-
     public static void Configure(SynchronizationContext? synchronizationContext)
         => _synchronizationContext = synchronizationContext;
 
@@ -47,7 +46,7 @@ internal static class DynamicModelEnumFactory
 
     public static Type? GetOrCreate(string? compatibility)
     {
-        if (!_hasCatalog || !IsModelType(compatibility))
+        if (!IsModelType(compatibility))
             return null;
 
         var normalized = compatibility!.Trim().ToLowerInvariant();
@@ -60,8 +59,6 @@ internal static class DynamicModelEnumFactory
                 normalized,
                 new Dictionary<string, object>(StringComparer.Ordinal),
                 new Dictionary<string, object>(StringComparer.Ordinal)));
-        if (mapping.VisibleWireValues.Count == 0)
-            return null;
         ConfigureDefinition(markerType, mapping.VisibleWireValues);
         return enumType;
     }
@@ -71,8 +68,7 @@ internal static class DynamicModelEnumFactory
         ArgumentNullException.ThrowIfNull(snapshot);
         lock (CatalogUpdateLock)
         {
-            _hasCatalog = snapshot.LastSuccessfulRefreshUtc.HasValue;
-            if (!_hasCatalog)
+            if (!snapshot.LastSuccessfulRefreshUtc.HasValue)
                 return false;
 
             var changed = false;
@@ -151,7 +147,11 @@ internal static class DynamicModelEnumFactory
                 identity,
                 StringComparison.Ordinal));
         if (string.IsNullOrEmpty(entry.Key))
-            return false;
+            return TryRegisterProvisionalWireValue(
+                enumType,
+                mapping,
+                wireValue,
+                out enumValue);
         enumValue = Activator.CreateInstance(enumType, entry.Key);
         return enumValue != null;
     }
@@ -173,7 +173,6 @@ internal static class DynamicModelEnumFactory
     {
         lock (CatalogUpdateLock)
         {
-            _hasCatalog = false;
             foreach (var pair in ByType)
                 UpdateCompatibility(pair.Value.Compatibility, []);
         }
@@ -229,24 +228,152 @@ internal static class DynamicModelEnumFactory
         IReadOnlyList<ModelDescriptor> models)
     {
         var entries = new Dictionary<string, object>(StringComparer.Ordinal);
-        foreach (var model in models.OrderBy(
-                     model => model.DisplayName,
-                     StringComparer.OrdinalIgnoreCase))
+        foreach (var model in models
+                     .OrderByDescending(model => model.Recommended)
+                     .ThenByDescending(model => string.Equals(
+                         model.Availability,
+                         Nodetool.SDK.Api.Models.SdkModelAvailability.ReadyLocal,
+                         StringComparison.Ordinal))
+                     .ThenBy(model => model.DisplayName, StringComparer.OrdinalIgnoreCase)
+                     .ThenBy(model => model.Provider, StringComparer.OrdinalIgnoreCase)
+                     .ThenBy(model => model.Id, StringComparer.OrdinalIgnoreCase))
         {
-            var source = model.Provider ?? model.RepositoryId ?? model.Id;
-            var label = string.IsNullOrWhiteSpace(model.DisplayName)
-                ? model.RepositoryId ?? model.Id ?? "Model"
-                : model.DisplayName.Trim();
-            if (entries.ContainsKey(label))
-                label = $"{model.DisplayName} ({source})";
-            var suffix = 2;
-            var unique = label;
-            while (entries.ContainsKey(unique))
-                unique = $"{label} ({suffix++})";
+            var label = CreateLabel(
+                FirstNonEmpty(
+                    model.DisplayName,
+                    model.RepositoryId,
+                    model.Id,
+                    model.Path),
+                FirstNonEmpty(model.Provider, model.RepositoryId, model.Id));
+            var unique = MakeUniqueLabel(entries, label, model.Id);
             entries[unique] = model.Select().ToInputValue();
         }
         return entries;
     }
+
+    private static bool TryRegisterProvisionalWireValue(
+        Type enumType,
+        EnumMapping expectedMapping,
+        object? wireValue,
+        out object? enumValue)
+    {
+        enumValue = null;
+        var json = System.Text.Json.JsonSerializer.SerializeToElement(wireValue);
+        if (json.ValueKind != System.Text.Json.JsonValueKind.Object ||
+            !json.TryGetProperty("type", out var typeProperty) ||
+            !string.Equals(
+                typeProperty.GetString(),
+                expectedMapping.Compatibility,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var displayName = GetJsonString(json, "name");
+        var source = FirstNonEmpty(
+            GetJsonString(json, "provider"),
+            GetJsonString(json, "repo_id"),
+            GetJsonString(json, "id"),
+            GetJsonString(json, "path"));
+        if (string.IsNullOrWhiteSpace(displayName) &&
+            string.IsNullOrWhiteSpace(source))
+        {
+            return false;
+        }
+
+        lock (CatalogUpdateLock)
+        {
+            if (!ByType.TryGetValue(enumType, out var current) ||
+                !string.Equals(
+                    current.Compatibility,
+                    expectedMapping.Compatibility,
+                    StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            var identity = WireIdentity(wireValue);
+            var existing = current.HistoricalWireValues.FirstOrDefault(pair =>
+                string.Equals(WireIdentity(pair.Value), identity, StringComparison.Ordinal));
+            if (!string.IsNullOrEmpty(existing.Key))
+            {
+                enumValue = Activator.CreateInstance(enumType, existing.Key);
+                return enumValue != null;
+            }
+
+            var normalizedWireValue = NodeToolValueConverter.Convert(
+                wireValue,
+                typeof(object));
+            if (normalizedWireValue == null)
+                return false;
+
+            var visible = current.VisibleWireValues.ToDictionary(
+                pair => pair.Key,
+                pair => pair.Value,
+                StringComparer.Ordinal);
+            var label = MakeUniqueLabel(
+                visible,
+                CreateLabel(displayName, source));
+            visible[label] = normalizedWireValue;
+
+            var historical = current.HistoricalWireValues.ToDictionary(
+                pair => pair.Key,
+                pair => pair.Value,
+                StringComparer.Ordinal);
+            historical[label] = normalizedWireValue;
+            ByType[enumType] = current with
+            {
+                VisibleWireValues = visible,
+                HistoricalWireValues = historical
+            };
+            ConfigureDefinition(enumType.GetGenericArguments()[0], visible);
+            enumValue = Activator.CreateInstance(enumType, label);
+            return enumValue != null;
+        }
+    }
+
+    private static string CreateLabel(string? displayName, string? source)
+    {
+        var name = FirstNonEmpty(displayName, source, "Model")!;
+        return string.IsNullOrWhiteSpace(source) ||
+               string.Equals(name, source, StringComparison.OrdinalIgnoreCase)
+            ? name
+            : $"{name} — {source}";
+    }
+
+    private static string MakeUniqueLabel(
+        IReadOnlyDictionary<string, object> entries,
+        string label,
+        string? disambiguator = null)
+    {
+        if (!entries.ContainsKey(label))
+            return label;
+
+        if (!string.IsNullOrWhiteSpace(disambiguator))
+        {
+            var qualified = $"{label} [{disambiguator.Trim()}]";
+            if (!entries.ContainsKey(qualified))
+                return qualified;
+            label = qualified;
+        }
+
+        var unique = label;
+        var suffix = 2;
+        while (entries.ContainsKey(unique))
+            unique = $"{label} ({suffix++})";
+        return unique;
+    }
+
+    private static string? FirstNonEmpty(params string?[] values)
+        => values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))?.Trim();
+
+    private static string? GetJsonString(
+        System.Text.Json.JsonElement json,
+        string propertyName)
+        => json.TryGetProperty(propertyName, out var property) &&
+           property.ValueKind == System.Text.Json.JsonValueKind.String
+            ? property.GetString()
+            : null;
 
     private static void ConfigureDefinition(
         Type markerType,
