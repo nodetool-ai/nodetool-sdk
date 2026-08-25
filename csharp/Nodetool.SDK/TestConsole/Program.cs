@@ -6,6 +6,7 @@ using Nodetool.SDK.Connection;
 using Nodetool.SDK.Diagnostics;
 using Nodetool.SDK.Execution;
 using Nodetool.SDK.Models;
+using Nodetool.SDK.Types;
 using Nodetool.SDK.Values;
 using Nodetool.SDK.Workflows;
 
@@ -42,10 +43,63 @@ class Program
             return;
         }
 
+        if (args.Contains("type-coverage", StringComparer.OrdinalIgnoreCase))
+        {
+            await RunModeSafelyAsync(
+                () => TypeCoverageMode(args, loggerFactory, logger),
+                logger);
+            return;
+        }
+
         logger.LogInformation("NodeTool SDK smoke-test console");
         logger.LogInformation(
-            "Use 'fetch --ws <url>', 'models --api <url>', or " +
+            "Use 'fetch --ws <url>', 'models --api <url>', " +
+            "'type-coverage --api <url>', or " +
             "'run-workflow --ws <url> --workflow <name-or-id>'.");
+    }
+
+    private static async Task TypeCoverageMode(
+        string[] args,
+        ILoggerFactory loggerFactory,
+        ILogger logger)
+    {
+        var apiUrl = GetArgValue(args, "--api") ??
+            Environment.GetEnvironmentVariable("NODETOOL_API_URL") ??
+            NodetoolConstants.Defaults.BaseUrl;
+        var outputPath = GetArgValue(args, "--output");
+        var format = GetArgValue(args, "--format") ??
+            (string.Equals(
+                Path.GetExtension(outputPath),
+                ".json",
+                StringComparison.OrdinalIgnoreCase)
+                ? "json"
+                : "markdown");
+
+        await using var session = new NodeToolConnectionSession(new()
+        {
+            ServerUrl = new Uri(apiUrl, UriKind.Absolute),
+            TokenProvider = new StaticNodeToolTokenProvider(
+                Environment.GetEnvironmentVariable("NODETOOL_API_KEY"))
+        }, loggerFactory: loggerFactory);
+        using var services = await session.CreateServicesAsync();
+
+        var registry = new NodeToolTypeRegistry();
+        registry.RegisterAllTypes(typeof(Nodetool.Types.Core.Date).Assembly);
+        var report = await services.GetNodeTypeCoverageAsync(registry.GetType);
+        var rendered = string.Equals(format, "json", StringComparison.OrdinalIgnoreCase)
+            ? report.ToJson()
+            : report.ToMarkdown();
+        if (string.IsNullOrWhiteSpace(outputPath))
+            Console.WriteLine(rendered);
+        else
+            await File.WriteAllTextAsync(outputPath, rendered);
+
+        logger.LogInformation(
+            "Type coverage: {Signatures} signatures, {Unsupported} unsupported, " +
+            "{Nodes} nodes",
+            report.Entries.Count,
+            report.UnsupportedSignatures,
+            report.NodeCount);
     }
 
     private static async Task ModelsMode(

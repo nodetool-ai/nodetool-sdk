@@ -212,6 +212,56 @@ public class DocumentRef : AssetRef
 }
 
 /// <summary>
+/// Reference to JSON data stored inline or as a NodeTool asset.
+/// </summary>
+public class JsonRef : AssetRef
+{
+    public override string Type => "json";
+
+    static JsonRef()
+    {
+        RegisterType(typeof(JsonRef), "json");
+    }
+}
+
+/// <summary>
+/// Column metadata carried by a dataframe reference.
+/// </summary>
+public sealed class DataframeColumn
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("data_type")]
+    public string DataType { get; set; } = string.Empty;
+
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
+}
+
+/// <summary>
+/// Reference to a persisted or inline tabular value.
+/// </summary>
+public class DataframeRef : AssetRef
+{
+    public override string Type => "dataframe";
+
+    [JsonPropertyName("columns")]
+    public List<DataframeColumn>? Columns { get; set; }
+
+    protected override void AddTypeSpecificFields(Dictionary<string, object> result)
+    {
+        if (Columns != null)
+            result["columns"] = Columns;
+    }
+
+    static DataframeRef()
+    {
+        RegisterType(typeof(DataframeRef), "dataframe");
+    }
+}
+
+/// <summary>
 /// Reference to a folder
 /// </summary>
 public class FolderRef : AssetRef

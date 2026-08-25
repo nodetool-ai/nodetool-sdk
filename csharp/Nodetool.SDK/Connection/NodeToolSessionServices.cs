@@ -1,6 +1,7 @@
 using Nodetool.SDK.Api;
 using Nodetool.SDK.Api.Models;
 using Nodetool.SDK.Assets;
+using Nodetool.SDK.Diagnostics;
 using Nodetool.SDK.Models;
 using Nodetool.SDK.Workflows;
 
@@ -80,6 +81,17 @@ public sealed class NodeToolSessionServices : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         return _api.GetNodeTypeInventoryAsync(cursor, limit, cancellationToken);
+    }
+
+    public Task<NodeToolTypeCoverageReport> GetNodeTypeCoverageAsync(
+        Func<string, Type?>? structuredTypeResolver = null,
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return NodeToolTypeCoverage.FetchAsync(
+            _api,
+            structuredTypeResolver,
+            cancellationToken);
     }
 
     public Task<WorkflowResponse> GetWorkflowAsync(

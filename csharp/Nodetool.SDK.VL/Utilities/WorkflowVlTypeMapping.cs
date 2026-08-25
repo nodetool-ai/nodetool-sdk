@@ -36,15 +36,9 @@ internal static class WorkflowVlTypeMapping
         }
         return type switch
         {
-            "string" or "str" or "text" or "chunk" => (typeof(string), ""),
             "enum" => GetEnumTypeAndDefault(metadata),
-            "int" or "integer" => (typeof(int), 0),
-            "float" or "number" => (typeof(float), 0.0f),
-            "bool" or "boolean" => (typeof(bool), false),
-            "bytes" => (typeof(byte[]), Array.Empty<byte>()),
             "list" or "array" or "tuple" =>
                 GetSpreadTypeAndDefault(metadata, forInput: false),
-            "file" or "file_path" => (typeof(string), ""),
             "image" => (typeof(SKImage), null),
             "audio" or "video" => (typeof(VlPath), new VlPath("")),
             "document" => (typeof(DocumentRef), new DocumentRef()),
@@ -86,9 +80,11 @@ internal static class WorkflowVlTypeMapping
 
     public static bool UsesObjectFallback(TypeMetadata metadata)
     {
-        var type = metadata.Type?.Trim().ToLowerInvariant();
-        return type is not ("any" or "object" or "dict" or "map") &&
-               GetTypeAndDefault(metadata).Type == typeof(object);
+        return VlStructuredTypeMapping.Classify(
+                metadata.Type,
+                metadata.TypeName,
+                metadata.Values is { Count: > 0 })
+            .Kind == NodeToolTypeSupportKind.Unsupported;
     }
 
     private static (Type Type, object DefaultValue) GetSpreadTypeAndDefault(

@@ -47,6 +47,11 @@ public static class NodeToolAssetValueParser
         {
             asset.Data = bytes;
         }
+        else if (asset is JsonRef or DataframeRef &&
+                 map.TryGetValue("data", out data))
+        {
+            asset.Data = data.ToObject();
+        }
         else if (TryDecodeBase64OrDataUri(asset.Uri, out bytes))
         {
             asset.Data = bytes;
@@ -58,6 +63,17 @@ public static class NodeToolAssetValueParser
                 ReadString(map, "mime_type") ??
                 ReadString(map, "mimeType") ??
                 ReadDataUriContentType(asset.Uri);
+        }
+
+        if (asset is DataframeRef dataframe &&
+            map.TryGetValue("columns", out var columns) &&
+            NodeToolValueConverter.TryConvert(
+                columns.ToObject(),
+                typeof(List<DataframeColumn>),
+                out var convertedColumns,
+                out _))
+        {
+            dataframe.Columns = convertedColumns as List<DataframeColumn>;
         }
 
         return !asset.IsEmpty();
@@ -178,6 +194,8 @@ public static class NodeToolAssetValueParser
             "imageref" or "image_ref" => "image",
             "audioref" or "audio_ref" => "audio",
             "videoref" or "video_ref" => "video",
+            "jsonref" or "json_ref" => "json",
+            "dataframeref" or "dataframe_ref" => "dataframe",
             "assetref" or "asset_ref" => "asset",
             var normalized => normalized
         };
@@ -190,6 +208,8 @@ public static class NodeToolAssetValueParser
             "video" => new VideoRef(),
             "text" => new TextRef(),
             "document" => new DocumentRef(),
+            "json" => new JsonRef(),
+            "dataframe" => new DataframeRef(),
             "model_3d" => new Model3DRef(),
             "font" => new FontRef(),
             _ => new GenericAssetRef()

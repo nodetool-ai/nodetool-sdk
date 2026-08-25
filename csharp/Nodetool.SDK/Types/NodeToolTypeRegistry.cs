@@ -1,5 +1,4 @@
 using System.Reflection;
-using MessagePack;
 using Microsoft.Extensions.Logging;
 using Nodetool.SDK.Diagnostics;
 
@@ -72,13 +71,13 @@ public class NodeToolTypeRegistry
     private int RegisterAssemblyTypes(IEnumerable<Type> types)
     {
         var discoveredTypes = 0;
-        foreach (var type in types.Where(IsMessagePackType))
+        foreach (var type in types.Where(IsNodeToolClrType))
         {
             var typeName = ExtractTypeName(type);
             if (string.IsNullOrEmpty(typeName))
-                continue;
-
-            RegisterType(type, typeName);
+                RegisterAliases(type);
+            else
+                RegisterType(type, typeName);
             discoveredTypes++;
         }
 
@@ -107,11 +106,16 @@ public class NodeToolTypeRegistry
 
         _typesByName[typeName] = type;
         _namesByType[type] = typeName;
+        RegisterAliases(type);
+
+        _logger.LogDebug("Registered type: {TypeName} -> {Type}", typeName, type.Name);
+    }
+
+    private void RegisterAliases(Type type)
+    {
         _typesByAlias.TryAdd(type.Name, type);
         if (type.FullName is { Length: > 0 } fullName)
             _typesByAlias.TryAdd(fullName, type);
-
-        _logger.LogDebug("Registered type: {TypeName} -> {Type}", typeName, type.Name);
     }
 
     /// <summary>
@@ -172,13 +176,17 @@ public class NodeToolTypeRegistry
     }
 
     /// <summary>
-    /// Check if a type is a MessagePack type suitable for NodeTool.
+    /// Check if a type belongs to the generated or schema-backed NodeTool CLR
+    /// catalog. Discriminated BaseTypes register by wire name; nested provider
+    /// records register by CLR alias only.
+    /// Do not instantiate or inspect MessagePack attributes here: host
+    /// applications such as vvvv may already have a different compatible
+    /// MessagePack assembly loaded.
     /// </summary>
-    private static bool IsMessagePackType(Type type)
+    private static bool IsNodeToolClrType(Type type)
     {
-        return type.IsClass && 
-               !type.IsAbstract && 
-               type.GetCustomAttribute<MessagePackObjectAttribute>() != null &&
+        return type.IsClass &&
+               !type.IsAbstract &&
                type.Namespace != null &&
                type.Namespace.StartsWith("Nodetool.Types", StringComparison.Ordinal);
     }

@@ -198,6 +198,17 @@ internal static class VlValueConversion
                 video.Format = format.AsString();
         }
 
+        if (result is DataframeRef dataframe &&
+            map.TryGetValue("columns", out var columns) &&
+            NodeToolValueConverter.TryConvert(
+                ConvertNodeToolValueToPlainObject(columns),
+                typeof(List<DataframeColumn>),
+                out var convertedColumns,
+                out _))
+        {
+            dataframe.Columns = convertedColumns as List<DataframeColumn>;
+        }
+
         return result;
     }
 

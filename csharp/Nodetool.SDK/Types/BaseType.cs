@@ -93,7 +93,12 @@ public abstract class BaseType
     {
         var json = System.Text.Json.JsonSerializer.Serialize(this, GetType());
         var dict = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(json);
-        return dict ?? new Dictionary<string, object>();
+        var result = dict ?? new Dictionary<string, object>();
+        // JsonPropertyName on an abstract overridden property is not inherited
+        // by every serializer path. The discriminator is part of every
+        // BaseType wire value, so make that invariant explicit here.
+        result["type"] = Type;
+        return result;
     }
 
     /// <summary>
@@ -116,4 +121,4 @@ public abstract class BaseType
         RegisterType(typeof(object), "any");
         RegisterType(typeof(byte[]), "bytes");
     }
-} 
+}

@@ -158,6 +158,20 @@ Message and history pins:
   The SDK converts these values to NodeTool's named wire fields at execution
   time.
 
+Date and JSON pins:
+
+- NodeTool `date` and `datetime` metadata use native .NET `DateOnly` and
+  `DateTimeOffset` pins. Conversion to and from NodeTool's component maps is
+  owned by the portable SDK.
+- Arbitrary `dict` and `record_type` values use `JsonObject`; NodeTool `json`
+  asset references use the portable `JsonRef` contract.
+- Core image-size, color, dataframe, script, timeline, and sketch values use
+  portable SDK contracts instead of generated or `Object` pins.
+- `Nodetool.JSON` provides `Parse`, `Serialize`, `Get`, and `Set` helpers. The
+  setter clones its source object instead of mutating upstream pin values.
+- `Nodetool.Diagnostics -> TypeCoverage` runs the read-only SDK inventory audit
+  and shows both the coverage summary and explicit unsupported tokens.
+
 Media transport:
 
 - `InlineMediaLimitBytes` defaults to 10 MiB. With the default `AssetPersistence = Temporary`, larger local media uses the advertised SDK temporary-upload route and is represented by a storage URI. This skips persistent asset metadata and thumbnail work. Selecting `Auto`, or connecting to a server without that profile, uses the normal asset API and `asset_id`.

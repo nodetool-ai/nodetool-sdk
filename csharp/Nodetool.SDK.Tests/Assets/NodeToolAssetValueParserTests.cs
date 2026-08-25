@@ -7,6 +7,57 @@ namespace Nodetool.SDK.Tests.Assets;
 public sealed class NodeToolAssetValueParserTests
 {
     [Fact]
+    public void JsonReference_PreservesStructuredInlineData()
+    {
+        var value = NodeToolValue.From(new Dictionary<string, object?>
+        {
+            ["type"] = "json",
+            ["data"] = new Dictionary<string, object?>
+            {
+                ["answer"] = 42
+            }
+        });
+
+        var success = NodeToolAssetValueParser.TryParse(
+            value,
+            "json",
+            out var asset);
+
+        Assert.True(success);
+        var json = Assert.IsType<JsonRef>(asset);
+        var data = Assert.IsType<Dictionary<string, object?>>(json.Data);
+        Assert.Equal(42, data["answer"]);
+    }
+
+    [Fact]
+    public void DataframeReference_PreservesRowsAndTypedColumns()
+    {
+        var value = NodeToolValue.From(new Dictionary<string, object?>
+        {
+            ["type"] = "dataframe",
+            ["columns"] = new object[]
+            {
+                new Dictionary<string, object?>
+                {
+                    ["name"] = "score",
+                    ["data_type"] = "float"
+                }
+            },
+            ["data"] = new object[] { new object[] { 0.75 } }
+        });
+
+        var success = NodeToolAssetValueParser.TryParse(
+            value,
+            "dataframe",
+            out var asset);
+
+        Assert.True(success);
+        var dataframe = Assert.IsType<DataframeRef>(asset);
+        Assert.Equal("score", Assert.Single(dataframe.Columns!).Name);
+        Assert.NotNull(dataframe.Data);
+    }
+
+    [Fact]
     public void ImagePayload_AcceptsBase64Data()
     {
         var value = NodeToolValue.From(new Dictionary<string, object?>

@@ -1,4 +1,5 @@
 using Nodetool.SDK.Api.Models;
+using Nodetool.SDK.Types;
 using Nodetool.SDK.Types.Assets;
 using SkiaSharp;
 using VL.Lib.Collections;
@@ -63,18 +64,10 @@ internal static class VlTypeMapping
 
         return t switch
         {
-            "str" or "string" or "text" or "chunk" or "tool_name" =>
-                (typeof(string), ""),
             "enum" => MapEnum(nodeType),
-            "int" or "integer" => (typeof(int), 0),
-            "float" or "number" => (typeof(float), 0.0f),
-            "bool" or "boolean" => (typeof(bool), false),
-            "bytes" => (typeof(byte[]), Array.Empty<byte>()),
             "list" or "array" or "tuple" => MapCollection(nodeType),
-            "dict" or "object" or "json" or "record_type" => (typeof(object), null),
-            "file" or "file_path" => (typeof(string), ""),
-            // Resolve generated structured DTOs (and portable SDK contracts
-            // such as message) before using the explicit Object fallback.
+            // One portable policy owns primitives, date/JSON values, portable
+            // contracts, and catalog DTOs. Only host projections stay here.
             _ => VlStructuredTypeMapping.Resolve(nodeType.Type, nodeType.TypeName)
         };
     }
@@ -138,11 +131,13 @@ internal static class VlTypeMapping
 
     public static bool UsesObjectFallback(NodeTypeDefinition? nodeType)
     {
-        var type = nodeType?.Type?.Trim().ToLowerInvariant();
-        return nodeType != null &&
-               type is not (null or "any" or "object" or "dict" or "json" or
-                   "record_type") &&
-               MapNodeInputType(nodeType).Item1 == typeof(object);
+        if (nodeType == null)
+            return false;
+        return VlStructuredTypeMapping.Classify(
+                nodeType.Type,
+                nodeType.TypeName,
+                nodeType.Values is { Count: > 0 })
+            .Kind == NodeToolTypeSupportKind.Unsupported;
     }
 
     private static (Type, object)? TryMapAssetReference(NodeTypeDefinition nodeType)

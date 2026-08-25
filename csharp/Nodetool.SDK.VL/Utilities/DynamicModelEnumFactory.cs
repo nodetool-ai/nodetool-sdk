@@ -5,6 +5,7 @@ using System.Text;
 using VL.Core;
 using VL.Lib.Collections;
 using Nodetool.SDK.Models;
+using Nodetool.SDK.Types;
 using Nodetool.SDK.Values;
 
 namespace Nodetool.SDK.VL.Utilities;
@@ -34,15 +35,7 @@ internal static class DynamicModelEnumFactory
         => _synchronizationContext = synchronizationContext;
 
     public static bool IsModelType(string? value)
-    {
-        var type = value?.Trim().ToLowerInvariant();
-        return type is
-                "language_model" or "image_model" or "video_model" or
-                "tts_model" or "asr_model" or "music_model" or
-                "embedding_model" or "llama_model" or "llama_cpp_model" ||
-            type?.StartsWith("hf.", StringComparison.Ordinal) == true ||
-            type?.StartsWith("tjs.", StringComparison.Ordinal) == true;
-    }
+        => NodeToolTypeClassifier.IsDynamicModelType(value);
 
     public static Type? GetOrCreate(string? compatibility)
     {

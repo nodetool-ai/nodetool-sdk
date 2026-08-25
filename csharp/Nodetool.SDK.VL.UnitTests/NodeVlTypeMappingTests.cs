@@ -1,10 +1,12 @@
 using Nodetool.SDK.Api.Models;
+using Nodetool.SDK.Types;
 using Nodetool.SDK.Types.Assets;
 using Nodetool.SDK.Values;
 using Nodetool.SDK.VL.Factories;
 using Nodetool.SDK.VL.Nodes;
 using Nodetool.SDK.VL.Utilities;
 using SkiaSharp;
+using System.Text.Json.Nodes;
 using VL.Lib.Collections;
 using Xunit;
 using VlPath = VL.Lib.IO.Path;
@@ -214,8 +216,119 @@ public class NodeVlTypeMappingTests
         var (type, defaultValue) = VlTypeMapping.MapNodeType(
             new NodeTypeDefinition { Type = "dataframe" });
 
-        Assert.Equal(typeof(Nodetool.Types.Core.DataframeRef), type);
-        Assert.Null(defaultValue);
+        Assert.Equal(typeof(DataframeRef), type);
+        Assert.IsType<DataframeRef>(defaultValue);
+    }
+
+    [Theory]
+    [InlineData("date", typeof(DateOnly))]
+    [InlineData("datetime", typeof(DateTimeOffset))]
+    [InlineData("dict", typeof(JsonObject))]
+    [InlineData("record_type", typeof(JsonObject))]
+    [InlineData("json", typeof(JsonRef))]
+    [InlineData("image_size", typeof(NodeToolImageSize))]
+    [InlineData("color", typeof(NodeToolColor))]
+    [InlineData("dataframe", typeof(DataframeRef))]
+    [InlineData("script", typeof(ScriptRef))]
+    [InlineData("timeline", typeof(TimelineRef))]
+    [InlineData("sketch", typeof(SketchRef))]
+    public void EasyPortableType_UsesConcretePin(string token, Type expectedType)
+    {
+        var (type, defaultValue) = VlTypeMapping.MapNodeType(
+            new NodeTypeDefinition { Type = token });
+
+        Assert.Equal(expectedType, type);
+        Assert.NotNull(defaultValue);
+        Assert.False(VlTypeMapping.UsesObjectFallback(
+            new NodeTypeDefinition { Type = token }));
+    }
+
+    [Theory]
+    [InlineData("date", typeof(DateOnly))]
+    [InlineData("datetime", typeof(DateTimeOffset))]
+    [InlineData("dict", typeof(JsonObject))]
+    public void PortableOptionalInputAndOutput_KeepConcretePin(
+        string token,
+        Type expectedType)
+    {
+        var metadata = new NodeTypeDefinition { Type = token, Optional = true };
+
+        Assert.Equal(expectedType, VlTypeMapping.MapNodeInputType(metadata).Item1);
+        Assert.Equal(expectedType, VlTypeMapping.MapNodeType(metadata).Item1);
+    }
+
+    [Theory]
+    [InlineData("date", typeof(DateOnly))]
+    [InlineData("datetime", typeof(DateTimeOffset))]
+    [InlineData("dict", typeof(JsonObject))]
+    public void PortableCollections_UseTypedSpreads(string token, Type elementType)
+    {
+        var metadata = new NodeTypeDefinition
+        {
+            Type = "list",
+            TypeArgs = [new NodeTypeDefinition { Type = token }]
+        };
+        var expected = typeof(Spread<>).MakeGenericType(elementType);
+
+        Assert.Equal(expected, VlTypeMapping.MapNodeInputType(metadata).Item1);
+        Assert.Equal(expected, VlTypeMapping.MapNodeType(metadata).Item1);
+    }
+
+    [Fact]
+    public void NamedObject_ResolvesGeneratedTypeBeforeObjectFallback()
+    {
+        var metadata = new NodeTypeDefinition
+        {
+            Type = "object",
+            TypeName = "CalendarEvent"
+        };
+
+        var (type, _) = VlTypeMapping.MapNodeType(metadata);
+
+        Assert.Equal(typeof(Nodetool.Types.Core.CalendarEvent), type);
+        Assert.False(VlTypeMapping.UsesObjectFallback(metadata));
+    }
+
+    [Fact]
+    public void ProviderRecordAndCollection_UseCatalogTypedPins()
+    {
+        var scalar = new NodeTypeDefinition { Type = "lorainput" };
+        var collection = new NodeTypeDefinition
+        {
+            Type = "list",
+            TypeArgs = [scalar]
+        };
+
+        Assert.Equal(
+            typeof(Nodetool.Types.Fal.LoRAInput),
+            VlTypeMapping.MapNodeType(scalar).Item1);
+        Assert.Equal(
+            typeof(Spread<Nodetool.Types.Fal.LoRAInput>),
+            VlTypeMapping.MapNodeType(collection).Item1);
+        Assert.False(VlTypeMapping.UsesObjectFallback(scalar));
+    }
+
+    [Fact]
+    public void PortableDateAndJsonOutputs_ConvertFromWireMaps()
+    {
+        var date = NodeBase.ConvertNodeToolValueToExpectedType(
+            NodeToolValue.From(new Dictionary<string, object?>
+            {
+                ["type"] = "date",
+                ["year"] = 2026,
+                ["month"] = 8,
+                ["day"] = 25
+            }),
+            typeof(DateOnly));
+        var json = NodeBase.ConvertNodeToolValueToExpectedType(
+            NodeToolValue.From(new Dictionary<string, object?>
+            {
+                ["answer"] = 42
+            }),
+            typeof(JsonObject));
+
+        Assert.Equal(new DateOnly(2026, 8, 25), Assert.IsType<DateOnly>(date));
+        Assert.Equal(42, Assert.IsType<JsonObject>(json)["answer"]?.GetValue<int>());
     }
 
     [Fact]

@@ -1,5 +1,8 @@
 using System.Reflection;
+using System.Runtime.Loader;
+using System.Text.Json.Nodes;
 using Nodetool.SDK.Types;
+using Nodetool.SDK.Types.Assets;
 using Nodetool.SDK.Values;
 
 namespace Nodetool.SDK.VL.Utilities;
@@ -17,27 +20,70 @@ internal static class VlStructuredTypeMapping
         string? type,
         string? typeName)
     {
-        foreach (var candidate in new[] { typeName, type }
-                     .Where(candidate => !string.IsNullOrWhiteSpace(candidate))
-                     .Select(candidate => candidate!)
-                     .Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            // Message is part of the portable SDK because host applications
-            // need to construct it, not merely inspect a generated catalog DTO.
-            if (string.Equals(candidate, "message", StringComparison.OrdinalIgnoreCase))
-                return (typeof(NodeToolMessage), null);
-
-            if (GeneratedTypes.Value.GetType(candidate) is { } resolvedType)
-                return (resolvedType, null);
-        }
-
-        return (typeof(object), null);
+        var classification = Classify(type, typeName);
+        var clrType = classification.ClrType ?? typeof(object);
+        object? defaultValue = clrType == typeof(string)
+            ? string.Empty
+            : clrType == typeof(byte[])
+                ? Array.Empty<byte>()
+                : clrType == typeof(JsonObject)
+                    ? new JsonObject()
+                    : typeof(BaseType).IsAssignableFrom(clrType) || clrType.IsValueType
+                        ? Activator.CreateInstance(clrType)
+                        : null;
+        return (clrType, defaultValue);
     }
+
+    public static NodeToolTypeClassification Classify(
+        string? type,
+        string? typeName,
+        bool hasDeclaredValues = false)
+        => NodeToolTypeClassifier.Classify(
+            type,
+            typeName,
+            hasDeclaredValues,
+            candidate => GeneratedTypes.Value.GetType(candidate));
+
+    internal static Type? GetGeneratedType(string candidate)
+        => GeneratedTypes.Value.GetType(candidate);
 
     private static NodeToolTypeRegistry CreateGeneratedTypeRegistry()
     {
         var registry = new NodeToolTypeRegistry();
-        registry.RegisterAllTypes(Assembly.Load("Nodetool.Types"));
+        try
+        {
+            var assembly = AppDomain.CurrentDomain.GetAssemblies()
+                .FirstOrDefault(candidate => string.Equals(
+                    candidate.GetName().Name,
+                    "Nodetool.Types",
+                    StringComparison.Ordinal));
+            if (assembly == null)
+            {
+                var adapterDirectory = Path.GetDirectoryName(
+                    typeof(VlStructuredTypeMapping).Assembly.Location);
+                var assemblyPath = string.IsNullOrWhiteSpace(adapterDirectory)
+                    ? null
+                    : Path.Combine(adapterDirectory, "Nodetool.Types.dll");
+                if (assemblyPath != null && File.Exists(assemblyPath))
+                {
+                    assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(
+                        assemblyPath);
+                }
+            }
+
+            if (assembly != null)
+                registry.RegisterAllTypes(assembly);
+            else
+                registry.RegisterAllTypes();
+        }
+        catch (FileNotFoundException)
+        {
+            registry.RegisterAllTypes();
+        }
+        catch (FileLoadException)
+        {
+            registry.RegisterAllTypes();
+        }
         return registry;
     }
 }

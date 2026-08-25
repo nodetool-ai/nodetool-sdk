@@ -12,12 +12,14 @@ using Nodetool.SDK.Workflows;
 using Nodetool.Types.Core;
 using SkiaSharp;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using VL.Core;
 using VL.Lib.Collections;
 using Xunit;
 using AssetAudioRef = Nodetool.SDK.Types.Assets.AudioRef;
 using AssetDocumentRef = Nodetool.SDK.Types.Assets.DocumentRef;
 using AssetVideoRef = Nodetool.SDK.Types.Assets.VideoRef;
+using PortableDataframeRef = Nodetool.SDK.Types.Assets.DataframeRef;
 using VlPath = VL.Lib.IO.Path;
 
 namespace Nodetool.SDK.VL.UnitTests;
@@ -217,6 +219,100 @@ public class WorkflowVlTypeMappingTests
         Assert.Equal(typeof(CalendarEvent), type);
     }
 
+    [Theory]
+    [InlineData("date", typeof(DateOnly))]
+    [InlineData("datetime", typeof(DateTimeOffset))]
+    [InlineData("dict", typeof(JsonObject))]
+    [InlineData("record_type", typeof(JsonObject))]
+    [InlineData("json", typeof(JsonRef))]
+    [InlineData("image_size", typeof(NodeToolImageSize))]
+    [InlineData("color", typeof(NodeToolColor))]
+    [InlineData("dataframe", typeof(PortableDataframeRef))]
+    [InlineData("script", typeof(ScriptRef))]
+    [InlineData("timeline", typeof(TimelineRef))]
+    [InlineData("sketch", typeof(SketchRef))]
+    public void EasyPortableType_MatchesIndividualNodeMapping(
+        string token,
+        Type expectedType)
+    {
+        var workflowMetadata = new TypeMetadata { Type = token };
+        var nodeMetadata = new NodeTypeDefinition { Type = token };
+
+        var workflow = WorkflowVlTypeMapping.GetTypeAndDefault(workflowMetadata);
+        var node = VlTypeMapping.MapNodeType(nodeMetadata);
+
+        Assert.Equal(expectedType, workflow.Type);
+        Assert.Equal(expectedType, node.Item1);
+        Assert.NotNull(workflow.DefaultValue);
+        Assert.NotNull(node.Item2);
+        Assert.False(WorkflowVlTypeMapping.UsesObjectFallback(workflowMetadata));
+        Assert.False(VlTypeMapping.UsesObjectFallback(nodeMetadata));
+    }
+
+    [Theory]
+    [InlineData("date", typeof(DateOnly))]
+    [InlineData("datetime", typeof(DateTimeOffset))]
+    [InlineData("dict", typeof(JsonObject))]
+    public void PortableOptionalWorkflowInputAndOutput_KeepConcretePin(
+        string token,
+        Type expectedType)
+    {
+        var metadata = new TypeMetadata { Type = token, Optional = true };
+
+        Assert.Equal(
+            expectedType,
+            WorkflowVlTypeMapping.GetInputTypeAndDefault(metadata).Type);
+        Assert.Equal(
+            expectedType,
+            WorkflowVlTypeMapping.GetTypeAndDefault(metadata).Type);
+    }
+
+    [Theory]
+    [InlineData("date", typeof(DateOnly))]
+    [InlineData("datetime", typeof(DateTimeOffset))]
+    [InlineData("dict", typeof(JsonObject))]
+    public void PortableWorkflowCollections_UseTypedSpreads(
+        string token,
+        Type elementType)
+    {
+        var metadata = new TypeMetadata
+        {
+            Type = "list",
+            TypeArgs = [new TypeMetadata { Type = token }]
+        };
+        var expected = typeof(Spread<>).MakeGenericType(elementType);
+
+        Assert.Equal(
+            expected,
+            WorkflowVlTypeMapping.GetInputTypeAndDefault(metadata).Type);
+        Assert.Equal(
+            expected,
+            WorkflowVlTypeMapping.GetTypeAndDefault(metadata).Type);
+    }
+
+    [Fact]
+    public void WorkflowDateAndJsonOutputs_ConvertFromWireMaps()
+    {
+        var date = WorkflowNodeBase.ConvertNodeToolValueToExpectedType(
+            NodeToolValue.From(new Dictionary<string, object?>
+            {
+                ["type"] = "date",
+                ["year"] = 2026,
+                ["month"] = 8,
+                ["day"] = 25
+            }),
+            typeof(DateOnly));
+        var json = WorkflowNodeBase.ConvertNodeToolValueToExpectedType(
+            NodeToolValue.From(new Dictionary<string, object?>
+            {
+                ["answer"] = 42
+            }),
+            typeof(JsonObject));
+
+        Assert.Equal(new DateOnly(2026, 8, 25), Assert.IsType<DateOnly>(date));
+        Assert.Equal(42, Assert.IsType<JsonObject>(json)["answer"]?.GetValue<int>());
+    }
+
     [Fact]
     public void StructuredOutputMap_ConvertsToGeneratedClrType()
     {
@@ -233,6 +329,27 @@ public class WorkflowVlTypeMappingTests
 
         Assert.Equal("call-1", result.id);
         Assert.Equal("tool_result", result.type?.ToString());
+    }
+
+    [Fact]
+    public void ProviderRecordMap_ConvertsToCatalogClrType()
+    {
+        var metadata = new TypeMetadata { Type = "lorainput" };
+        var mapped = WorkflowVlTypeMapping.GetTypeAndDefault(metadata);
+
+        var converted = VlValueConversion.ConvertOrFallback(
+            new Dictionary<string, object?>
+            {
+                ["path"] = "model/lora.safetensors",
+                ["scale"] = 0.75
+            },
+            mapped.Type,
+            mapped.DefaultValue);
+        var result = Assert.IsType<Nodetool.Types.Fal.LoRAInput>(converted);
+
+        Assert.Equal("model/lora.safetensors", result.Path);
+        Assert.Equal(0.75f, result.Scale);
+        Assert.False(WorkflowVlTypeMapping.UsesObjectFallback(metadata));
     }
 
     [Theory]

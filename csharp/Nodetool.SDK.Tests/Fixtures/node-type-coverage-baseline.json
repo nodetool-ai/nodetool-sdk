@@ -1,0 +1,1929 @@
+{
+  "version": 1,
+  "source": "standard NodeTool distribution type inventory",
+  "captured_on": "2026-08-25",
+  "registry_revision": 2874,
+  "node_count": 3438,
+  "types": [
+    {
+      "type": "animationclip",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "fal.3d_to_3d.MeshyRiggingMultiAnimation"
+    },
+    {
+      "type": "any",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 148,
+      "output_uses": 124,
+      "example": "fal.image_to_json.BagelUnderstand"
+    },
+    {
+      "type": "asr_model",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3,
+      "output_uses": 2,
+      "example": "nodetool.constant.ASRModelConstant"
+    },
+    {
+      "type": "audio",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 335,
+      "output_uses": 300,
+      "example": "atlascloud.video.AvatarOmniHuman15"
+    },
+    {
+      "type": "audio_chunk",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 4,
+      "example": "huggingface.automatic_speech_recognition.ChunksToSRT"
+    },
+    {
+      "type": "audiotimespan",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.audio_to_audio.SamAudioSpanSeparate"
+    },
+    {
+      "type": "bboxpromptbase",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.image_to_image.ObjectRemovalBbox"
+    },
+    {
+      "type": "bool",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3371,
+      "output_uses": 50,
+      "example": "atlascloud.image.NanoBanana2Edit"
+    },
+    {
+      "type": "boxprompt",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 8,
+      "output_uses": 0,
+      "example": "fal.image_to_image.Sam2Image"
+    },
+    {
+      "type": "boxpromptbase",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 4,
+      "output_uses": 0,
+      "example": "fal.image_to_3d.Sam33DObjects"
+    },
+    {
+      "type": "bytes",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 6,
+      "output_uses": 8,
+      "example": "lib.browser.DownloadFile"
+    },
+    {
+      "type": "chart_config",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 1,
+      "example": "lib.charts.ChartRenderer"
+    },
+    {
+      "type": "chronoloraweight",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3,
+      "output_uses": 0,
+      "example": "fal.image_to_image.ChronoEditLora"
+    },
+    {
+      "type": "chunk",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 17,
+      "output_uses": 27,
+      "example": "elevenlabs.RealtimeSpeechToText"
+    },
+    {
+      "type": "collection",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 23,
+      "output_uses": 3,
+      "example": "nodetool.input.CollectionInput"
+    },
+    {
+      "type": "color",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 38,
+      "output_uses": 1,
+      "example": "lib.image.draw.AngularGradient"
+    },
+    {
+      "type": "controlloraweight",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 4,
+      "output_uses": 0,
+      "example": "fal.image_to_image.FluxGeneralDifferentialDiffusion"
+    },
+    {
+      "type": "controlnet",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 7,
+      "output_uses": 0,
+      "example": "fal.image_to_image.FluxGeneralDifferentialDiffusion"
+    },
+    {
+      "type": "controlnetunion",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 4,
+      "output_uses": 0,
+      "example": "fal.image_to_image.FluxGeneralDifferentialDiffusion"
+    },
+    {
+      "type": "cv",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 9,
+      "output_uses": 5,
+      "example": "nodetool.audio.synth.ADSR"
+    },
+    {
+      "type": "dataframe",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 32,
+      "output_uses": 32,
+      "example": "huggingface.fill_mask.FillMask"
+    },
+    {
+      "type": "date",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 4,
+      "example": "lib.date.DatetimeToDate"
+    },
+    {
+      "type": "datetime",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 13,
+      "output_uses": 15,
+      "example": "lib.date.AddTimeDelta"
+    },
+    {
+      "type": "dialogueblock",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.text_to_audio.ElevenLabsTextToDialogueV3"
+    },
+    {
+      "type": "diarizationsegment",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "fal.speech_to_text.Whisper"
+    },
+    {
+      "type": "dict",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 99,
+      "output_uses": 109,
+      "example": "fal.audio_to_text.NemotronAsrStream"
+    },
+    {
+      "type": "dimensionentry",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.image_to_image.ProductDimensions"
+    },
+    {
+      "type": "document",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 37,
+      "output_uses": 16,
+      "example": "huggingface.sentence_transformers.SplitSentences"
+    },
+    {
+      "type": "easycontrolweight",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 4,
+      "output_uses": 0,
+      "example": "fal.image_to_image.FluxGeneralDifferentialDiffusion"
+    },
+    {
+      "type": "email",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.mail.EmailFields"
+    },
+    {
+      "type": "embedding",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 24,
+      "output_uses": 0,
+      "example": "fal.image_to_image.FastLightningSdxlImageToImage"
+    },
+    {
+      "type": "embedding_model",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3,
+      "output_uses": 2,
+      "example": "nodetool.constant.EmbeddingModelConstant"
+    },
+    {
+      "type": "embeditem",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.image_to_image.EmbedProduct"
+    },
+    {
+      "type": "enum",
+      "type_name": null,
+      "has_values": true,
+      "input_uses": 4697,
+      "output_uses": 0,
+      "example": "atlascloud.image.GPTImage15Edit"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.automatic_speech_recognition.Task",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.automatic_speech_recognition.Whisper"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.automatic_speech_recognition.Timestamps",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.automatic_speech_recognition.Whisper"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.automatic_speech_recognition.WhisperLanguage",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.automatic_speech_recognition.Whisper"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.image_to_3d.Hunyuan3D.ModelVariant",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_3d.Hunyuan3D"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.image_to_3d.Hunyuan3D.OutputFormat",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_3d.Hunyuan3D"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.image_to_3d.StableFast3D.OutputFormat",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_3d.StableFast3D"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.image_to_3d.Trellis2.Resolution",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_3d.Trellis2"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.image_to_3d.TripoSR.OutputFormat",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_3d.TripoSR"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.image_to_image.FluxFillQuantization",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.FluxFill"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.image_to_image.FluxKontextQuantization",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.FluxKontext"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.image_to_image.QwenImageEditQuantization",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.QwenImageEdit"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.image_to_image.StableDiffusionControlNetModel",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.StableDiffusionControlNetInpaint"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.image_to_video.LTXVideoI2V.LTXModel",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_video.LTXVideoI2V"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.image_to_video.Wan_FLF2V.WanFLF2VModel",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_video.Wan_FLF2V"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.image_to_video.Wan_I2V.WanI2VModel",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_video.Wan_I2V"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.stable_diffusion_base.StableDiffusionBaseNode.StableDiffusionOutputType",
+      "has_values": true,
+      "input_uses": 6,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.StableDiffusionControlNet"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.stable_diffusion_base.StableDiffusionBaseNode.StableDiffusionScheduler",
+      "has_values": true,
+      "input_uses": 7,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.StableDiffusionControlNet"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.stable_diffusion_base.StableDiffusionXLBase.StableDiffusionOutputType",
+      "has_values": true,
+      "input_uses": 5,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.StableDiffusionXLControlNet"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.stable_diffusion_base.StableDiffusionXLBase.StableDiffusionScheduler",
+      "has_values": true,
+      "input_uses": 5,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.StableDiffusionXLControlNet"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.stable_diffusion_base.StableDiffusionXLQuantization",
+      "has_values": true,
+      "input_uses": 5,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.StableDiffusionXLControlNet"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.text_to_image.FluxControlQuantization",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_to_image.FluxControl"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.text_to_image.FluxQuantization",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_to_image.Flux"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.text_to_image.FluxVariant",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_to_image.Flux"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.text_to_image.QwenLayeredResolution",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_to_image.QwenImageLayered"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.text_to_image.QwenQuantization",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_to_image.QwenImage"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.text_to_speech.KokoroTTS.LanguageCode",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_to_speech.KokoroTTS"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.text_to_speech.KokoroTTS.Voice",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_to_speech.KokoroTTS"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.text_to_speech.SupertonicTTS.Voice",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_to_speech.SupertonicTTS"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.text_to_video.LTXVideo.LTXModel",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_to_video.LTXVideo"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.text_to_video.Wan_T2V.WanModel",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_to_video.Wan_T2V"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.huggingface.token_classification.TokenClassification.AggregationStrategy",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.token_classification.TokenClassification"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.browser.BrowserNavigation.Action",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.browser.BrowserNavigation"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.browser.BrowserNavigation.ExtractType",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.browser.BrowserNavigation"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.browser.BrowserUseModel",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.browser.BrowserUse"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.date.BoundaryType",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.date.BoundaryTime"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.date.DateFormat",
+      "has_values": true,
+      "input_uses": 3,
+      "output_uses": 0,
+      "example": "lib.date.FormatDateTime"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.date.PeriodType",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.date.BoundaryTime"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.date.TimeDirection",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.date.RelativeTime"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.date.TimeUnitType",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.date.RelativeTime"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.docx.ParagraphAlignment",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.docx.AddParagraph"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.http.DownloadDataframe.FileFormat",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.http.DownloadDataframe"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.math.MathFunction.Operation",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.math.MathFunction"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.numpy.visualization.PlotArray.PlotType",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.numpy.visualization.PlotArray"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.ocr.OCRLanguage",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.ocr.PaddleOCR"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.pandoc.InputFormat",
+      "has_values": true,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "lib.pandoc.ConvertFile"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.pandoc.OutputFormat",
+      "has_values": true,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "lib.pandoc.ConvertFile"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.pillow.draw.RenderText.TextAlignment",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.pillow.draw.RenderText"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.pillow.filter.GetChannel.ChannelEnum",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.pillow.filter.GetChannel"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.supabase.FilterOp",
+      "has_values": true,
+      "input_uses": 3,
+      "output_uses": 0,
+      "example": "lib.supabase.Delete"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.lib.uuid.UUIDFormat",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "lib.uuid.FormatUUID"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.audio.RealtimeWhisper.Language",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.audio.RealtimeWhisper"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.audio.RealtimeWhisper.WhisperModel",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.audio.RealtimeWhisper"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.boolean.Compare.Comparison",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.boolean.Compare"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.boolean.LogicalOperator.BooleanOperation",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.boolean.LogicalOperator"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.code.ExecuteBash.BashImage",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.code.ExecuteBash"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.code.ExecuteCommand.CommandImage",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.code.ExecuteCommand"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.code.ExecuteJavaScript.JavaScriptImage",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.code.ExecuteJavaScript"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.code.ExecuteLua.LuaExecutable",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.code.ExecuteLua"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.code.ExecutePython.PythonImage",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.code.ExecutePython"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.code.ExecuteRuby.RubyImage",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.code.ExecuteRuby"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.code.ExecutionMode",
+      "has_values": true,
+      "input_uses": 6,
+      "output_uses": 0,
+      "example": "nodetool.code.ExecuteBash"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.dictionary.ReduceDictionaries.ConflictResolution",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.dictionary.ReduceDictionaries"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.list.FilterDictsByNumber.FilterDictNumberType",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.list.FilterDictsByNumber"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.list.FilterDictsByValue.FilterType",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.list.FilterDictsByValue"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.list.FilterNumbers.FilterNumberType",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.list.FilterNumbers"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.list.FilterStrings.FilterType",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.list.FilterStrings"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.list.Sort.SortOrder",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.list.Sort"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.list.Transform.TransformType",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.list.Transform"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.nodetool.text.CountTokens.TiktokenEncoding",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.text.CountTokens"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.replicate.image.generate.Height",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "replicate.image.generate.Kandinsky_2_2"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.replicate.image.generate.Output_format",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "replicate.image.generate.Kandinsky_2_2"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.replicate.image.generate.Width",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "replicate.image.generate.Kandinsky_2_2"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.replicate.video.generate.Aspect_ratio",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "replicate.video.generate.Ray"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.vector.chroma.EmbeddingAggregation",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "vector.chroma.IndexAggregatedText"
+    },
+    {
+      "type": "enum",
+      "type_name": "nodetool.nodes.vector.faiss.Metric",
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "vector.faiss.CreateIndexIVFFlat"
+    },
+    {
+      "type": "eventsegment",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "fal.vision.Marlin"
+    },
+    {
+      "type": "excel",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 5,
+      "output_uses": 1,
+      "example": "lib.excel.AutoFitColumns"
+    },
+    {
+      "type": "faiss_index",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 4,
+      "output_uses": 6,
+      "example": "vector.faiss.AddVectors"
+    },
+    {
+      "type": "file",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 4,
+      "example": "fal.3d_to_3d.Hunyuan3dV31Part"
+    },
+    {
+      "type": "file_path",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 4,
+      "output_uses": 0,
+      "example": "lib.docx.SaveDocument"
+    },
+    {
+      "type": "float",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3047,
+      "output_uses": 86,
+      "example": "atlascloud.video.KlingV3ProImageToVideo"
+    },
+    {
+      "type": "float",
+      "type_name": null,
+      "has_values": true,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.image.ImageToImage"
+    },
+    {
+      "type": "flux3keyframe",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "fal.image_to_video.Flux3KeyframesToVideo"
+    },
+    {
+      "type": "folder",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 14,
+      "output_uses": 1,
+      "example": "lib.json.LoadJSONAssets"
+    },
+    {
+      "type": "folder_path",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.output.FolderPathOutput"
+    },
+    {
+      "type": "font",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3,
+      "output_uses": 0,
+      "example": "lib.image.draw.RenderText"
+    },
+    {
+      "type": "frame",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.image_to_video.AMTFrameInterpolation"
+    },
+    {
+      "type": "guidanceinput",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3,
+      "output_uses": 0,
+      "example": "fal.text_to_image.BriaTextToImageBase"
+    },
+    {
+      "type": "hf.audio_classification",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.audio_classification.AudioClassifier"
+    },
+    {
+      "type": "hf.audio_text_to_text",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.audio_text_to_text.AudioFlamingo"
+    },
+    {
+      "type": "hf.audio_to_audio",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "huggingface.audio_to_audio.SpeechEnhancement"
+    },
+    {
+      "type": "hf.automatic_speech_recognition",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.automatic_speech_recognition.Whisper"
+    },
+    {
+      "type": "hf.computer_vision",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.pose_estimation.PoseEstimation"
+    },
+    {
+      "type": "hf.controlnet",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 4,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.StableDiffusionControlNet"
+    },
+    {
+      "type": "hf.controlnet_flux",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_to_image.FluxControl"
+    },
+    {
+      "type": "hf.depth_estimation",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.depth_estimation.DepthEstimation"
+    },
+    {
+      "type": "hf.feature_extraction",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.feature_extraction.FeatureExtraction"
+    },
+    {
+      "type": "hf.fill_mask",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.fill_mask.FillMask"
+    },
+    {
+      "type": "hf.image_classification",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_classification.ImageClassifier"
+    },
+    {
+      "type": "hf.image_segmentation",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "huggingface.background_removal.BackgroundRemoval"
+    },
+    {
+      "type": "hf.image_text_to_text",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 1,
+      "example": "huggingface.image_text_to_text.ImageTextToText"
+    },
+    {
+      "type": "hf.image_to_image",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 1,
+      "example": "huggingface.image_to_image.ImageToImage"
+    },
+    {
+      "type": "hf.image_to_text",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 1,
+      "example": "huggingface.image_to_text.ImageToText"
+    },
+    {
+      "type": "hf.inpainting",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.FluxFill"
+    },
+    {
+      "type": "hf.ip_adapter",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 11,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.StableDiffusionControlNet"
+    },
+    {
+      "type": "hf.lora_sd",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 5,
+      "output_uses": 0,
+      "example": "huggingface.lora.LoRASelector"
+    },
+    {
+      "type": "hf.lora_sd_config",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 6,
+      "output_uses": 1,
+      "example": "huggingface.image_to_image.StableDiffusionControlNet"
+    },
+    {
+      "type": "hf.lora_sdxl",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 5,
+      "output_uses": 0,
+      "example": "huggingface.lora.LoRASelectorXL"
+    },
+    {
+      "type": "hf.lora_sdxl_config",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 5,
+      "output_uses": 1,
+      "example": "huggingface.image_to_image.StableDiffusionXLControlNet"
+    },
+    {
+      "type": "hf.model",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 5,
+      "output_uses": 1,
+      "example": "huggingface.document_question_answering.DocumentQuestionAnswering"
+    },
+    {
+      "type": "hf.object_detection",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "huggingface.object_detection.ObjectDetection"
+    },
+    {
+      "type": "hf.qwen2_5_vl",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_text_to_text.Qwen2_5_VL"
+    },
+    {
+      "type": "hf.qwen3_vl",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_text_to_text.Qwen3_VL"
+    },
+    {
+      "type": "hf.real_esrgan",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.RealESRGAN"
+    },
+    {
+      "type": "hf.reranker",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.ranking.Reranker"
+    },
+    {
+      "type": "hf.sentence_similarity",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.sentence_similarity.SentenceSimilarity"
+    },
+    {
+      "type": "hf.stable_diffusion",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 6,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.StableDiffusionControlNet"
+    },
+    {
+      "type": "hf.stable_diffusion_xl",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 5,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.StableDiffusionXLControlNet"
+    },
+    {
+      "type": "hf.table_question_answering",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.question_answering.TableQuestionAnswering"
+    },
+    {
+      "type": "hf.table_structure_recognition",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.table_structure_recognition.TableStructureRecognition"
+    },
+    {
+      "type": "hf.text_classification",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_classification.TextClassifier"
+    },
+    {
+      "type": "hf.text_generation",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_generation.TextGeneration"
+    },
+    {
+      "type": "hf.text_to_audio",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 9,
+      "output_uses": 0,
+      "example": "huggingface.text_to_audio.AceStep"
+    },
+    {
+      "type": "hf.text_to_image",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 6,
+      "output_uses": 1,
+      "example": "huggingface.text_to_image.Flux2"
+    },
+    {
+      "type": "hf.text_to_speech",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 6,
+      "output_uses": 0,
+      "example": "huggingface.text_to_speech.Bark"
+    },
+    {
+      "type": "hf.text_to_video",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3,
+      "output_uses": 0,
+      "example": "huggingface.text_to_video.Kandinsky5Video"
+    },
+    {
+      "type": "hf.time_series_forecast",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.time_series.TimesFMForecast"
+    },
+    {
+      "type": "hf.token_classification",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.token_classification.TokenClassification"
+    },
+    {
+      "type": "hf.vae",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "huggingface.image_to_image.VAEDecode"
+    },
+    {
+      "type": "hf.voice_activity_detection",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.speaker_diarization.SpeakerDiarization"
+    },
+    {
+      "type": "hf.zero_shot_audio_classification",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.audio_classification.ZeroShotAudioClassifier"
+    },
+    {
+      "type": "hf.zero_shot_classification",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.text_classification.ZeroShotTextClassifier"
+    },
+    {
+      "type": "hf.zero_shot_image_classification",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.image_classification.ZeroShotImageClassifier"
+    },
+    {
+      "type": "hf.zero_shot_object_detection",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "huggingface.object_detection.ZeroShotObjectDetection"
+    },
+    {
+      "type": "image",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2082,
+      "output_uses": 1244,
+      "example": "atlascloud.image.GPTImage15Edit"
+    },
+    {
+      "type": "image_model",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 8,
+      "output_uses": 2,
+      "example": "nodetool.constant.ImageModelConstant"
+    },
+    {
+      "type": "image_segmentation_result",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 1,
+      "example": "huggingface.image_segmentation.FindSegment"
+    },
+    {
+      "type": "image_size",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 2,
+      "example": "nodetool.constant.ImageSize"
+    },
+    {
+      "type": "imageconditioninginput",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 4,
+      "output_uses": 0,
+      "example": "fal.video_to_video.Ltxv13b098DistilledMulticonditioning"
+    },
+    {
+      "type": "imageframe",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.image_to_video.FfmpegApiImagesToVideo"
+    },
+    {
+      "type": "imageinput",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.vision.ArbiterImage"
+    },
+    {
+      "type": "imagereference",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.image_to_video.PixverseC1ReferenceToVideo"
+    },
+    {
+      "type": "imagestylereference",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3,
+      "output_uses": 0,
+      "example": "fal.text_to_image.KreaV2LargeTextToImage"
+    },
+    {
+      "type": "int",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3320,
+      "output_uses": 108,
+      "example": "atlascloud.image.QwenImage2Edit"
+    },
+    {
+      "type": "int",
+      "type_name": null,
+      "has_values": true,
+      "input_uses": 63,
+      "output_uses": 0,
+      "example": "atlascloud.image.GrokImagineImageQualityEdit"
+    },
+    {
+      "type": "ipadapter",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 6,
+      "output_uses": 0,
+      "example": "fal.image_to_image.FluxGeneralDifferentialDiffusion"
+    },
+    {
+      "type": "job_result",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "search.google.GoogleJobs"
+    },
+    {
+      "type": "json",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 1,
+      "example": "nodetool.constant.JSON"
+    },
+    {
+      "type": "keyframetransition",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.image_to_video.PikaV22Pikaframes"
+    },
+    {
+      "type": "language_model",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 15,
+      "output_uses": 3,
+      "example": "nodetool.agents.Agent"
+    },
+    {
+      "type": "list",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 930,
+      "output_uses": 227,
+      "example": "elevenlabs.SpeechToText"
+    },
+    {
+      "type": "llama_model",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "vector.chroma.Collection"
+    },
+    {
+      "type": "local_result",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "search.google.GoogleMaps"
+    },
+    {
+      "type": "lorainput",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 51,
+      "output_uses": 0,
+      "example": "fal.audio_to_video.Ltx219BAudioToVideoLora"
+    },
+    {
+      "type": "loraweight",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 79,
+      "output_uses": 0,
+      "example": "fal.image_to_image.FastSdxlControlnetCannyImageToImage"
+    },
+    {
+      "type": "message",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 4,
+      "output_uses": 2,
+      "example": "nodetool.agents.Agent"
+    },
+    {
+      "type": "model_3d",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 18,
+      "output_uses": 73,
+      "example": "fal.3d_to_3d.Hunyuan3dV31SmartTopology"
+    },
+    {
+      "type": "model_3d_model",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "nodetool.model3d.ImageTo3D"
+    },
+    {
+      "type": "moodboard",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3,
+      "output_uses": 0,
+      "example": "fal.text_to_image.KreaV2LargeTextToImage"
+    },
+    {
+      "type": "moondreaminputparam",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.vision.MoondreamBatched"
+    },
+    {
+      "type": "music_model",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "nodetool.audio.TextToMusic"
+    },
+    {
+      "type": "news_result",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "search.google.GoogleNews"
+    },
+    {
+      "type": "none",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 5,
+      "output_uses": 4,
+      "example": "lib.ftplib.FTPUploadFile"
+    },
+    {
+      "type": "np_array",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 51,
+      "output_uses": 39,
+      "example": "huggingface.feature_extraction.FeatureExtraction"
+    },
+    {
+      "type": "object_detection_result",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 2,
+      "example": "huggingface.object_detection.ObjectDetection"
+    },
+    {
+      "type": "objectdescription",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "fal.text_to_json.BriaFiboLiteGenerateStructured_prompt"
+    },
+    {
+      "type": "ocr_result",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "lib.ocr.PaddleOCR"
+    },
+    {
+      "type": "organic_result",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "search.google.GoogleSearch"
+    },
+    {
+      "type": "pointprompt",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 8,
+      "output_uses": 0,
+      "example": "fal.image_to_image.Sam2Image"
+    },
+    {
+      "type": "pointpromptbase",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3,
+      "output_uses": 0,
+      "example": "fal.image_to_3d.Sam33DObjects"
+    },
+    {
+      "type": "pronunciationdictionarylocator",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.text_to_audio.ElevenLabsTextToDialogueV3"
+    },
+    {
+      "type": "record_type",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 6,
+      "output_uses": 2,
+      "example": "lib.http.DownloadDataframe"
+    },
+    {
+      "type": "referenceimageinput",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.vision.ArbiterImageImage"
+    },
+    {
+      "type": "rgbcolor",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 13,
+      "output_uses": 0,
+      "example": "fal.image_to_image.RecraftV3ImageToImage"
+    },
+    {
+      "type": "script",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 5,
+      "output_uses": 2,
+      "example": "nodetool.constant.Script"
+    },
+    {
+      "type": "seed2minimessage",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "fal.llm.BytedanceSeedV2Mini"
+    },
+    {
+      "type": "semanticimageinput",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.vision.ArbiterImageText"
+    },
+    {
+      "type": "shopping_result",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "search.google.GoogleShopping"
+    },
+    {
+      "type": "sketch",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3,
+      "output_uses": 2,
+      "example": "nodetool.constant.Sketch"
+    },
+    {
+      "type": "source",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "gemini.text.GroundedSearch"
+    },
+    {
+      "type": "speaker",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.text_to_audio.CSM1B"
+    },
+    {
+      "type": "speechtimestamp",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "fal.audio_to_text.SileroVad"
+    },
+    {
+      "type": "str",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 5567,
+      "output_uses": 737,
+      "example": "atlascloud.image.GPTImage15Edit"
+    },
+    {
+      "type": "str",
+      "type_name": null,
+      "has_values": true,
+      "input_uses": 12,
+      "output_uses": 0,
+      "example": "minimax.TextToImage"
+    },
+    {
+      "type": "style",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3,
+      "output_uses": 0,
+      "example": "fal.text_to_image.KreaV2LargeTextToImage"
+    },
+    {
+      "type": "svg",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "lib.svg.Document"
+    },
+    {
+      "type": "svg_element",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 5,
+      "output_uses": 14,
+      "example": "lib.svg.Circle"
+    },
+    {
+      "type": "text",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 6,
+      "example": "kie.video.GeminiOmniAudio"
+    },
+    {
+      "type": "text_chunk",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "vector.chroma.IndexAggregatedText"
+    },
+    {
+      "type": "timeline",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 4,
+      "output_uses": 3,
+      "example": "nodetool.constant.Timeline"
+    },
+    {
+      "type": "tool_name",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "nodetool.agents.Agent"
+    },
+    {
+      "type": "torch_tensor",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 8,
+      "output_uses": 14,
+      "example": "huggingface.image_to_image.StableDiffusionControlNet"
+    },
+    {
+      "type": "track",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.video_to_video.FfmpegApiCompose"
+    },
+    {
+      "type": "trackpoint",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.image_to_video.WanAti"
+    },
+    {
+      "type": "trajectorypoint",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.image_to_video.WanMove"
+    },
+    {
+      "type": "transcriptionword",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 2,
+      "example": "fal.speech_to_text.ElevenLabsScribeV2"
+    },
+    {
+      "type": "tts_model",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 3,
+      "output_uses": 2,
+      "example": "nodetool.audio.TextToSpeech"
+    },
+    {
+      "type": "tuple",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 4,
+      "output_uses": 1,
+      "example": "huggingface.question_answering.TableQuestionAnswering"
+    },
+    {
+      "type": "turn",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 1,
+      "output_uses": 0,
+      "example": "fal.text_to_audio.CSM1B"
+    },
+    {
+      "type": "union",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 46,
+      "output_uses": 30,
+      "example": "vector.IndexEmbedding"
+    },
+    {
+      "type": "validation",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "fal.training.Ltx2VideoTrainer"
+    },
+    {
+      "type": "vibevoicespeaker",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 2,
+      "output_uses": 0,
+      "example": "fal.text_to_speech.Vibevoice"
+    },
+    {
+      "type": "video",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 413,
+      "output_uses": 911,
+      "example": "atlascloud.video.AvatarOmniHuman15"
+    },
+    {
+      "type": "video_model",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 8,
+      "output_uses": 2,
+      "example": "nodetool.constant.VideoModelConstant"
+    },
+    {
+      "type": "videoconditioninginput",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 4,
+      "output_uses": 0,
+      "example": "fal.video_to_video.Ltxv13b098DistilledMulticonditioning"
+    },
+    {
+      "type": "whisperchunk",
+      "type_name": null,
+      "has_values": false,
+      "input_uses": 0,
+      "output_uses": 1,
+      "example": "fal.speech_to_text.Wizper"
+    }
+  ]
+}

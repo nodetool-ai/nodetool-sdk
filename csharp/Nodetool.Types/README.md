@@ -2,6 +2,11 @@
 
 This project contains C# types generated from NodeTool's Python `BaseType` subclasses and `BaseNode` subclasses. The types are designed to work with MessagePack serialization for efficient WebSocket communication.
 
+Small schema-backed provider records that are not Python `BaseType` subclasses
+live under `ProviderRecords/`. They belong in this catalog rather than the base
+SDK or the vvvv adapter, must not invent a NodeTool `type` discriminator, and
+should be added only when a checked-in package schema defines their fields.
+
 ## Architecture
 
 ### **Centralized Type Generation (No Duplication)**

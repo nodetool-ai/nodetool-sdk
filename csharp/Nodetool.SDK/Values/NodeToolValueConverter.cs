@@ -2,6 +2,8 @@ using System.Collections;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
+using Nodetool.SDK.Types;
 using Nodetool.SDK.Types.Assets;
 
 namespace Nodetool.SDK.Values;
@@ -81,6 +83,12 @@ public static class NodeToolValueConverter
             return ConvertBoolean(value, targetType);
         if (IsNumericType(targetType))
             return ConvertNumeric(value, targetType);
+        if (targetType == typeof(DateOnly))
+            return ConvertDate(value, targetType);
+        if (targetType == typeof(DateTimeOffset))
+            return ConvertDatetime(value, targetType);
+        if (targetType == typeof(JsonNode) || targetType == typeof(JsonObject))
+            return ConvertJsonNode(value, targetType);
         if (targetType.IsEnum)
             return ConvertEnum(value, targetType);
         if (TryGetCollectionElementType(targetType, out var elementType))
@@ -114,13 +122,45 @@ public static class NodeToolValueConverter
             null => null,
             byte[] bytes => bytes,
             AssetRef asset => NormalizeForTransport(asset.ToDict()),
+            BaseType portableValue => NormalizeForTransport(portableValue.ToDict()),
             NodeToolMessage message => JsonToObject(
                 JsonSerializer.SerializeToElement(message, JsonOptions)),
+            DateOnly date => new Dictionary<string, object?>
+            {
+                ["type"] = "date",
+                ["year"] = date.Year,
+                ["month"] = date.Month,
+                ["day"] = date.Day
+            },
+            DateTimeOffset dateTime => new Dictionary<string, object?>
+            {
+                ["type"] = "datetime",
+                ["year"] = dateTime.Year,
+                ["month"] = dateTime.Month,
+                ["day"] = dateTime.Day,
+                ["hour"] = dateTime.Hour,
+                ["minute"] = dateTime.Minute,
+                ["second"] = dateTime.Second,
+                ["microsecond"] = (int)(
+                    dateTime.Ticks % TimeSpan.TicksPerSecond /
+                    (TimeSpan.TicksPerMillisecond / 1000)),
+                ["tzinfo"] = dateTime.Offset == TimeSpan.Zero
+                    ? "UTC"
+                    : FormatUtcOffset(dateTime.Offset),
+                ["utc_offset"] = dateTime.Offset.TotalSeconds
+            },
+            JsonNode node => JsonToObject(
+                JsonSerializer.SerializeToElement(node, JsonOptions)),
             IDictionary dictionary => NormalizeDictionary(dictionary),
             IEnumerable enumerable and not string => enumerable
                 .Cast<object?>()
                 .Select(NormalizeForTransport)
                 .ToArray(),
+            _ when IsGeneratedCatalogValue(value) => JsonToObject(
+                JsonSerializer.SerializeToElement(
+                    value,
+                    value.GetType(),
+                    JsonOptions)),
             _ => value
         };
     }
@@ -237,6 +277,127 @@ public static class NodeToolValueConverter
         }
     }
 
+    private static DateOnly ConvertDate(object value, Type targetType)
+    {
+        if (value is DateTime dateTime)
+            return DateOnly.FromDateTime(dateTime);
+        if (value is DateTimeOffset dateTimeOffset)
+            return DateOnly.FromDateTime(dateTimeOffset.DateTime);
+        if (value is string text && DateOnly.TryParse(
+                text,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var parsed))
+        {
+            return parsed;
+        }
+        if (value is IDictionary dictionary)
+        {
+            return new DateOnly(
+                ReadRequiredInt(dictionary, "year", targetType),
+                ReadRequiredInt(dictionary, "month", targetType),
+                ReadRequiredInt(dictionary, "day", targetType));
+        }
+        throw Error("invalid_date", value, targetType);
+    }
+
+    private static DateTimeOffset ConvertDatetime(object value, Type targetType)
+    {
+        if (value is DateTimeOffset dateTimeOffset)
+            return dateTimeOffset;
+        if (value is DateTime dateTime)
+            return new DateTimeOffset(dateTime);
+        if (value is string text && DateTimeOffset.TryParse(
+                text,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind,
+                out var parsed))
+        {
+            return parsed;
+        }
+        if (value is IDictionary dictionary)
+        {
+            var offsetSeconds = ReadOptionalDouble(dictionary, "utc_offset", targetType);
+            TimeSpan offset;
+            try
+            {
+                offset = TimeSpan.FromSeconds(offsetSeconds);
+            }
+            catch (Exception ex)
+            {
+                throw Error("invalid_datetime_offset", value, targetType, ex);
+            }
+
+            var microsecond = ReadOptionalInt(dictionary, "microsecond", targetType);
+            try
+            {
+                return new DateTimeOffset(
+                        ReadRequiredInt(dictionary, "year", targetType),
+                        ReadRequiredInt(dictionary, "month", targetType),
+                        ReadRequiredInt(dictionary, "day", targetType),
+                        ReadOptionalInt(dictionary, "hour", targetType),
+                        ReadOptionalInt(dictionary, "minute", targetType),
+                        ReadOptionalInt(dictionary, "second", targetType),
+                        offset)
+                    .AddTicks(microsecond * 10L);
+            }
+            catch (NodeToolValueConversionException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw Error("invalid_datetime", value, targetType, ex);
+            }
+        }
+        throw Error("invalid_datetime", value, targetType);
+    }
+
+    private static JsonNode ConvertJsonNode(object value, Type targetType)
+    {
+        JsonNode? node;
+        try
+        {
+            node = value is JsonNode jsonNode
+                ? jsonNode.DeepClone()
+                : JsonSerializer.SerializeToNode(value, JsonOptions);
+        }
+        catch (Exception ex)
+        {
+            throw Error("invalid_json", value, targetType, ex);
+        }
+
+        if (targetType == typeof(JsonObject) && node is not JsonObject)
+            throw Error("json_object_required", value, targetType);
+        return node ?? throw Error("invalid_json", value, targetType);
+    }
+
+    private static int ReadRequiredInt(
+        IDictionary dictionary,
+        string name,
+        Type targetType)
+    {
+        if (!dictionary.Contains(name))
+            throw Error("missing_" + name, dictionary, targetType);
+        return (int)ConvertNumeric(dictionary[name]!, typeof(int));
+    }
+
+    private static int ReadOptionalInt(
+        IDictionary dictionary,
+        string name,
+        Type targetType)
+        => dictionary.Contains(name) && dictionary[name] != null
+            ? (int)ConvertNumeric(dictionary[name]!, typeof(int))
+            : 0;
+
+    private static double ReadOptionalDouble(
+        IDictionary dictionary,
+        string name,
+        Type targetType)
+        => dictionary.Contains(name) && dictionary[name] != null
+            ? (double)ConvertNumeric(dictionary[name]!, typeof(double))
+            : 0d;
+
     private static object ConvertCollection(
         object value,
         Type targetType,
@@ -309,6 +470,16 @@ public static class NodeToolValueConverter
             TypeCode.Int32 or TypeCode.UInt32 or
             TypeCode.Int64 or TypeCode.UInt64 or
             TypeCode.Single or TypeCode.Double or TypeCode.Decimal;
+
+    private static bool IsGeneratedCatalogValue(object value)
+        => value.GetType().Namespace?.StartsWith(
+            "Nodetool.Types.",
+            StringComparison.Ordinal) == true;
+
+    private static string FormatUtcOffset(TimeSpan offset)
+        => string.Concat(
+            offset < TimeSpan.Zero ? "-" : "+",
+            offset.Duration().ToString(@"hh\:mm", CultureInfo.InvariantCulture));
 
     private static object? JsonToObject(JsonElement element)
         => element.ValueKind switch

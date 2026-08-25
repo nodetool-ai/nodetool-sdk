@@ -309,5 +309,11 @@ internal static class DiagnosticsNodeFactory
         {
             nodeDescriptions.Add(messageNode);
         }
+
+        nodeDescriptions.AddRange(JsonNodeFactory.CreateNodes(vlSelfFactory));
+
+        var typeCoverageNode = TypeCoverageNodeFactory.CreateNode(vlSelfFactory);
+        if (typeCoverageNode != null)
+            nodeDescriptions.Add(typeCoverageNode);
     }
 }

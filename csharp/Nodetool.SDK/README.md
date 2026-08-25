@@ -480,8 +480,16 @@ transport lifetime; output download and cache lifetime belong to the created
 | `int` | `int` |
 | `float` | `float` |
 | `bool` | `bool` |
+| `date` | `DateOnly` |
+| `datetime` | `DateTimeOffset` |
+| `image_size` | `NodeToolImageSize` |
+| `color` | `NodeToolColor` |
 | `list` | typed collection or `List<object>` |
-| `dict`, `object` | `Dictionary<string, object>` or generated DTO |
+| `dict`, `record_type` | `JsonObject` or a generated DTO when named |
+| `json` | `JsonRef` |
+| `dataframe` | `DataframeRef` |
+| `script`, `timeline`, `sketch` | typed editor-document references |
+| `object`, `any`, mixed `union` | intentional generic CLR value |
 | `image` | `ImageRef` |
 | `audio` | `AudioRef` |
 | `video` | `VideoRef` |
@@ -491,6 +499,12 @@ transport lifetime; output download and cache lifetime belong to the created
 Dynamic values received during execution are exposed as `NodeToolValue`, which
 preserves scalar, binary, list, map, and typed-reference shapes without forcing
 callers through JSON strings.
+
+`DateTimeOffset` preserves NodeTool's numeric UTC offset. The portable value
+does not retain a separate named-timezone identifier; when sent back, the SDK
+uses `UTC` for zero offset and a numeric offset label otherwise. `JsonObject`
+values are normalized to ordinary map/list/scalar trees only at the transport
+boundary.
 
 The same `WorkflowExecutionOptions` accepted by workflow runs can be supplied
 to single-node runs. Hosts should negotiate non-default persistence, event
@@ -512,6 +526,19 @@ Add `--compatibility language_model` to inspect one pin family, or
 limited to 25 entries by default; use `--limit 100` when needed. Remote servers
 can use the `NODETOOL_API_KEY` environment variable; credentials are never
 placed in command-line arguments or printed.
+
+Audit the live server's type inventory without changing server state:
+
+```bash
+cd /m/P/NODETOOL/____REPOS____/nodetool-sdk/csharp/Nodetool.SDK
+dotnet run -c Release --project ./TestConsole/Nodetool.SDK.TestConsole.csproj -- \
+  type-coverage --api http://127.0.0.1:7777 \
+  --output type-coverage.md
+```
+
+Use `--format json` (or a `.json` output filename) for machine-readable output.
+The report distinguishes intentional generic values from genuinely unsupported
+types and uses the generated `Nodetool.Types` catalog in the repository console.
 
 ```bash
 cd /m/P/NODETOOL/____REPOS____/nodetool-sdk/csharp/Nodetool.SDK
